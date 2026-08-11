@@ -9,8 +9,8 @@ const PreWorkouts = () => {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const res = await api.get("/products");
-        setProducts(res.data);
+        const res = await api.get("/product");
+        setProducts(res.data.data || []);
       } catch (err) {
         console.log(err);
       }
@@ -27,8 +27,8 @@ const PreWorkouts = () => {
   return (
     <>
     <Navbar/>
-    <div className="min-h-screen bg-white px-10 py-10">
-      <h1 className="text-3xl font-bold text-center mb-10">
+    <div className="min-h-screen bg-white px-4 sm:px-6 md:px-10 py-10">
+      <h1 className="text-2xl sm:text-3xl font-bold text-center mb-10">
         Pre-Workout Supplements
       </h1>
 

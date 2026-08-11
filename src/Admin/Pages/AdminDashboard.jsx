@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import api from "../../Services/api";
+
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -10,9 +11,9 @@ import {
   Tooltip,
   Legend,
 } from "chart.js";
+
 import { Bar, Line } from "react-chartjs-2";
 
-// ✅ Register everything needed
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -23,147 +24,134 @@ ChartJS.register(
   Legend
 );
 
-
-
 const AdminDashboard = () => {
-  const [users, Setusers] = useState([]);
-  const [orders, Setorders] = useState([]);
-  const [products, Setproducts] = useState([]);
+  const [stats, setStats] = useState({
+    totalUsers: 0,
+    totalOrders: 0,
+    totalProducts: 0,
+    totalRevenue: 0,
+    orders: [],
+  });
+
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const usersRes = await api.get("/users");
-        Setusers(usersRes.data || []);
-
-        const ordersRes = await api.get("/orders");
-        Setorders(ordersRes.data || []);
-
-        const productsRes = await api.get("/products");
-        Setproducts(productsRes.data || []);
-      } catch (err) {
-        console.log(err);
-      }
-    };
-
-    fetchData();
+    fetchDashboard();
   }, []);
 
-  // ✅ Total Revenue
-  const TotalRevenue = orders.reduce(
-    (total, order) => total + (order.total || 0),
-    0
-  );
+  const fetchDashboard = async () => {
+    try {
+      const res = await api.get("/admin/dashboard");
 
-  // ✅ BAR CHART DATA (Store Stats)
-  const chartData = {
+      setStats(res.data.data);
+    } catch (err) {
+      console.log(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Loading UI
+  if (loading) {
+    return (
+      <div className="h-screen flex items-center justify-center text-lg">
+        Loading dashboard...
+      </div>
+    );
+  }
+
+  // BAR CHART (Overview)
+  const barData = {
     labels: ["Users", "Orders", "Products"],
     datasets: [
       {
-        label: "Store Stats",
-        data: [users.length, orders.length, products.length],
-        backgroundColor: ["#facc15", "#000000", "#facc15"],
+        label: "Overview",
+        data: [
+          stats.totalUsers,
+          stats.totalOrders,
+          stats.totalProducts,
+        ],
+        backgroundColor: ["#000", "#facc15", "#000"],
+        borderRadius: 10,
       },
     ],
   };
 
-  // ✅ LINE CHART DATA (Revenue Trend)
-  const revenueChartData = {
-    labels: orders.map((_, index) => `Order ${index + 1}`),
+  // LINE CHART (Revenue)
+  const lineData = {
+    labels: stats.orders?.map((_, i) => `Order ${i + 1}`),
     datasets: [
       {
-        label: "Revenue ₹",
-        data: orders.map((order) => order.total || 0),
+        label: "Revenue",
+        data: stats.orders?.map((o) => o.total || 0),
         borderColor: "#facc15",
         backgroundColor: "#facc15",
         tension: 0.4,
-        fill: false,
-        pointRadius: 5,
-        pointBackgroundColor: "#000",
       },
     ],
   };
 
-  const chartOptions = {
-    responsive: true,
-    plugins: {
-      legend: { display: false },
-    },
-  };
-
   return (
-    <div className="w-full">
-     
+    <div className="p-6 bg-gray-100 min-h-screen">
+
       {/* HEADER */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-extrabold text-black">
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold">
           Admin <span className="text-yellow-500">Dashboard</span>
         </h1>
-        <p className="text-gray-600 mt-1">
-          Welcome to the admin dashboard.
+        <p className="text-gray-500">
+          Overview of your store performance
         </p>
       </div>
 
       {/* STATS CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white rounded-2xl shadow-md border border-yellow-200 p-6">
-          <p className="text-sm text-gray-500 font-semibold">Total Users</p>
-          <p className="text-4xl font-extrabold text-black mt-2">
-            {users.length}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
+
+        <div className="bg-white p-6 rounded-2xl shadow">
+          <h3 className="text-gray-500">Users</h3>
+          <p className="text-3xl font-bold">
+            {stats.totalUsers}
           </p>
-          <div className="mt-4 h-1 w-16 bg-yellow-400 rounded-full"></div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-md border border-yellow-200 p-6">
-          <p className="text-sm text-gray-500 font-semibold">Total Orders</p>
-          <p className="text-4xl font-extrabold text-black mt-2">
-            {orders.length}
+        <div className="bg-white p-6 rounded-2xl shadow">
+          <h3 className="text-gray-500">Orders</h3>
+          <p className="text-3xl font-bold">
+            {stats.totalOrders}
           </p>
-          <div className="mt-4 h-1 w-16 bg-yellow-400 rounded-full"></div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-md border border-yellow-200 p-6">
-          <p className="text-sm text-gray-500 font-semibold">Total Products</p>
-          <p className="text-4xl font-extrabold text-black mt-2">
-            {products.length}
+        <div className="bg-white p-6 rounded-2xl shadow">
+          <h3 className="text-gray-500">Products</h3>
+          <p className="text-3xl font-bold">
+            {stats.totalProducts}
           </p>
-          <div className="mt-4 h-1 w-16 bg-yellow-400 rounded-full"></div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-md border border-yellow-200 p-6">
-          <p className="text-sm text-gray-500 font-semibold">Total Revenue</p>
-          <p className="text-4xl font-extrabold text-black mt-2">
-            ₹{TotalRevenue}
+        <div className="bg-white p-6 rounded-2xl shadow">
+          <h3 className="text-gray-500">Revenue</h3>
+          <p className="text-3xl font-bold text-green-600">
+            ₹{stats.totalRevenue}
           </p>
-          <div className="mt-4 h-1 w-16 bg-yellow-400 rounded-full"></div>
         </div>
+
       </div>
 
       {/* CHARTS */}
-      <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
 
-        {/* BAR CHART */}
-        <div className="bg-white rounded-2xl shadow-md border border-yellow-200 p-6">
-          <h2 className="text-xl font-bold text-black mb-4">
-            Store <span className="text-yellow-500">Stats</span>
-          </h2>
-          <div className="h-64">
-            <Bar data={chartData} options={chartOptions} />
-          </div>
+        <div className="bg-white p-6 rounded-2xl shadow">
+          <h2 className="font-bold mb-4">Overview</h2>
+          <Bar data={barData} />
         </div>
 
-        {/* LINE CHART */}
-        <div className="bg-white rounded-2xl shadow-md border border-yellow-200 p-6">
-          <h2 className="text-xl font-bold text-black mb-4">
-            Revenue <span className="text-yellow-500">Trend</span>
-          </h2>
-          <div className="h-64">
-            <Line data={revenueChartData} options={chartOptions} />
-          </div>
+        <div className="bg-white p-6 rounded-2xl shadow">
+          <h2 className="font-bold mb-4">Revenue Trend</h2>
+          <Line data={lineData} />
         </div>
 
       </div>
-      
+
     </div>
   );
 };

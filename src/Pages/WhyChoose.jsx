@@ -2,12 +2,12 @@ import React from "react";
 
 const WhyChoose = () => {
   return (
-    <section className="bg-black py-24 px-6">
+    <section className="bg-black py-16 sm:py-24 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto">
 
         {/* Heading */}
         <div className="mb-16">
-          <h2 className="text-4xl font-extrabold text-white leading-tight">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white leading-tight">
             Built for <span className="text-yellow-400">Real Strength</span>,  
             Trusted by <span className="text-yellow-400">Real Athletes</span>
           </h2>
@@ -18,7 +18,7 @@ const WhyChoose = () => {
         </div>
 
         {/* Content Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-14">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-10 md:gap-14">
 
           <div className="border-l-4 border-yellow-400 pl-6">
             <h3 className="text-xl font-bold text-white mb-2">

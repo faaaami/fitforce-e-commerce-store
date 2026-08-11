@@ -1,1 +1,19 @@
 @import "tailwindcss";
+@plugin "daisyui";
+
+@theme {
+  --font-nav: 'Poppins', sans-serif;
+}
+
+.featured-swiper .swiper-button-next,
+.featured-swiper .swiper-button-prev {
+  color: #facc15;
+}
+
+.featured-swiper .swiper-pagination-bullet {
+  background: #6b7280;
+}
+
+.featured-swiper .swiper-pagination-bullet-active {
+  background: #facc15;
+}

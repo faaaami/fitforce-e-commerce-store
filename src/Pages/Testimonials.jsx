@@ -2,12 +2,12 @@ import React from "react";
 
 const Testimonials = () => {
   return (
-    <section className="bg-black py-24 px-6">
+    <section className="bg-black py-16 sm:py-24 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto">
 
         {/* Heading */}
         <div className="mb-16">
-          <h2 className="text-4xl font-extrabold text-white">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-white">
             Trusted by People Who  
             <span className="text-yellow-400"> Train Hard</span>
           </h2>
@@ -18,7 +18,7 @@ const Testimonials = () => {
         </div>
 
         {/* Testimonials Layout */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-16">
 
           {/* Testimonial 1 */}
           <div>

@@ -8,7 +8,17 @@
       "confirmpassword": "123456",
       "phone": "9539159412",
       "role": "admin",
-      "cart": [],
+      "cart": [
+        {
+          "id": "2",
+          "name": "MuscleBlaze Pre Workout WrathX",
+          "price": 4199,
+          "category": "preworkout",
+          "quantity": 1,
+          "image": "/Allproducts/pro2.jpg",
+          "description": "Fruit Fury • 510 g. High-intensity pre-workout formula designed to boost energy, focus, and performance during workouts."
+        }
+      ],
       "orders": [
         {
           "id": 1770286524237,
@@ -190,7 +200,7 @@
       "price": 4299,
       "category": "whey",
       "image": "/Allproducts/pro1.jpg",
-      "quantity": 22,
+      "quantity": 21,
       "description": "HIGHEST QUALITY, LOW CARB: MuscleBlaze Biozyme Iso Zero is a premium imported whey protein isolate with lactose-free protein. Uses globally recognized Biozyme formulation for superior absorption."
     },
     {
@@ -281,7 +291,7 @@
       "category": "creatine",
       "quantity": "78",
       "image": "/Allproducts/pro11.webp",
-      "description": "Fast mixing creatine with excellent absorption to support muscle strength and endurance."
+        "description": "Fast mixing creatine with excellent absorption to support muscle strength and endurance."
     },
     {
       "id": "12",
@@ -575,6 +585,182 @@
         "phone": "9539159412",
         "role": "admin"
       }
+    },
+    {
+      "id": "1771053553551",
+      "items": [
+        {
+          "id": "3",
+          "name": "Optimum Nutrition (ON) Gold Standard 100% Whey 907 g",
+          "price": 2499,
+          "category": "whey",
+          "quantity": 1,
+          "image": "/Allproducts/pro3.jpg",
+          "description": "25g PROTEIN per serving to support muscle recovery and growth. World’s best-selling whey protein with fast absorption."
+        }
+      ],
+      "address": {
+        "name": "Muhammed Famil Bin Fazil",
+        "phone": "0542154828",
+        "address": "f3",
+        "city": "2",
+        "pincode": "3"
+      },
+      "paymentMethod": "cod",
+      "subtotal": 2499,
+      "delivery": 0,
+      "total": 2499,
+      "status": "placed",
+      "date": "14/2/2026, 12:49:13 pm",
+      "userId": "0a3e",
+      "userSnapshot": {
+        "id": "0a3e",
+        "name": "Muhammed Famil Bin Fazil",
+        "email": "familfamil505@gmail.com",
+        "phone": "9539159412",
+        "role": "admin"
+      }
+    },
+    {
+      "id": "1771480004165",
+      "items": [
+        {
+          "id": "3",
+          "name": "Optimum Nutrition (ON) Gold Standard 100% Whey 907 g",
+          "price": 2499,
+          "category": "whey",
+          "quantity": 1,
+          "image": "/Allproducts/pro3.jpg",
+          "description": "25g PROTEIN per serving to support muscle recovery and growth. World’s best-selling whey protein with fast absorption."
+        }
+      ],
+      "address": {
+        "name": "Muhammed Famil Bin Fazil",
+        "phone": "0542154828",
+        "address": "f3",
+        "city": "2",
+        "pincode": "3"
+      },
+      "paymentMethod": "upi",
+      "subtotal": 2499,
+      "delivery": 0,
+      "total": 2499,
+      "status": "placed",
+      "date": "19/2/2026, 11:16:44 am",
+      "userId": "0a3e",
+      "userSnapshot": {
+        "id": "0a3e",
+        "name": "Muhammed Famil Bin Fazil",
+        "email": "familfamil505@gmail.com",
+        "phone": "9539159412",
+        "role": "admin"
+      }
+    },
+    {
+      "id": "r5CCld1u7mI",
+      "items": [
+        {
+          "id": "5",
+          "name": "Neulife Super Isolate Whey Protein 450 g",
+          "price": 1765,
+          "category": "whey",
+          "quantity": 1,
+          "image": "/Allproducts/pro5.webp",
+          "description": "Premium whey isolate with 27g protein per serving, minimal carbs & fats, and enhanced absorption using MCTs."
+        }
+      ],
+      "address": {
+        "name": "ddqwd",
+        "phone": "0542154828",
+        "address": "al nahda1,dubai",
+        "city": "calicut",
+        "pincode": "673508"
+      },
+      "paymentMethod": "cod",
+      "subtotal": 1765,
+      "delivery": 99,
+      "total": 1864,
+      "status": "cancelled",
+      "date": "2/6/2026, 8:14:45 pm",
+      "userId": "045a3e",
+      "userSnapshot": {
+        "id": "045a3e",
+        "name": "Muhammed Famil Bin Fazil",
+        "email": "familfamil505@gmail.com",
+        "phone": "9539159412",
+        "role": "admin"
+      }
+    },
+    {
+      "id": "GIFXzpFLA_w",
+      "items": [
+        {
+          "id": "2",
+          "name": "MuscleBlaze Pre Workout WrathX",
+          "price": 4199,
+          "category": "preworkout",
+          "quantity": 3,
+          "image": "/Allproducts/pro2.jpg",
+          "description": "Fruit Fury • 510 g. High-intensity pre-workout formula designed to boost energy, focus, and performance during workouts."
+        }
+      ],
+      "address": {
+        "name": "Muhammed Famil",
+        "phone": "0542154828",
+        "address": "al nahda1,dubai",
+        "city": "calicut",
+        "pincode": "673508"
+      },
+      "paymentMethod": "upi",
+      "subtotal": 12597,
+      "delivery": 0,
+      "total": 12597,
+      "status": "placed",
+      "date": "11/6/2026, 1:23:02 pm",
+      "userId": "045a3e",
+      "userSnapshot": {
+        "id": "045a3e",
+        "name": "Muhammed Famil Bin Fazil",
+        "email": "familfamil505@gmail.com",
+        "phone": "9539159412",
+        "role": "admin"
+      }
+    },
+    {
+      "id": "6GQ3fqMXICA",
+      "items": [
+        {
+          "id": "3",
+          "name": "Optimum Nutrition (ON) Gold Standard 100% Whey 907 g",
+          "price": 2499,
+          "category": "whey",
+          "quantity": 1,
+          "image": "/Allproducts/pro3.jpg",
+          "description": "25g PROTEIN per serving to support muscle recovery and growth. World’s best-selling whey protein with fast absorption."
+        }
+      ],
+      "address": {
+        "name": "Muhammed Famil",
+        "phone": "0542154828",
+        "address": "al nahda1,dubai",
+        "city": "calicut",
+        "pincode": "673508"
+      },
+      "paymentMethod": "cod",
+      "subtotal": 2499,
+      "delivery": 0,
+      "total": 2499,
+      "status": "placed",
+      "date": "11/6/2026, 1:25:39 pm",
+      "userId": "045a3e",
+      "userSnapshot": {
+        "id": "045a3e",
+        "name": "Muhammed Famil Bin Fazil",
+        "email": "familfamil505@gmail.com",
+        "phone": "9539159412",
+        "role": "admin"
+      }
     }
-  ]
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
 }

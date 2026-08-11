@@ -1,450 +1,183 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import api from "../../Services/api";
+import { RiEditLine, RiDeleteBinLine, RiAddLine, RiStarFill, RiStarLine, RiCloseLine } from "react-icons/ri";
 
 const AdminProducts = () => {
   const [products, setProducts] = useState([]);
-
-  // ✅ pagination states
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 6;
-
-  // ✅ edit states
-  const [editingId, setEditingId] = useState(null);
-  const [editQty, setEditQty] = useState("");
-
-  // ✅ add product modal states
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [newProduct, setNewProduct] = useState({
-    id: "",
-    name: "",
-    price: "",
-    category: "",
-    image: "",
-    quantity: "",
-    description: "",
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [form, setForm] = useState({
+    name: "", imageUrl: "", description: "", price: "", stock: "", categoryId: "", isFeatured: false,
   });
+  
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const productsPerPage = 6;
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const res = await api.get("/products");
-        setProducts(res.data || []);
-      } catch (err) {
-        console.log("Error fetching products:", err);
-      }
+    const loadData = async () => {
+      setLoading(true);
+      await Promise.all([loadProducts(), loadCategories()]);
+      setLoading(false);
     };
-
-    fetchProducts();
+    loadData();
   }, []);
 
-  // ✅ pagination calculations
-  const totalPages = Math.ceil(products.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentProducts = products.slice(startIndex, startIndex + itemsPerPage);
-
-  const goPrev = () => setCurrentPage((p) => Math.max(p - 1, 1));
-  const goNext = () => setCurrentPage((p) => Math.min(p + 1, totalPages));
-
-  // ✅ small helper for stock UI
-  const stockBadge = (qty) => {
-    const q = Number(qty) || 0;
-    if (q === 0) return "bg-red-100 text-red-700 border border-red-200";
-    if (q <= 5) return "bg-yellow-100 text-yellow-800 border border-yellow-200";
-    return "bg-green-100 text-green-700 border border-green-200";
-  };
-
-  const stockText = (qty) => {
-    const q = Number(qty) || 0;
-    if (q === 0) return "Out";
-    if (q <= 5) return "Low";
-    return "In";
-  };
-
-  // ✅ Start editing
-  const handleEditStart = (product) => {
-    setEditingId(product.id);
-    setEditQty(String(product.quantity ?? 0));
-  };
-
-  // ✅ Cancel editing
-  const handleEditCancel = () => {
-    setEditingId(null);
-    setEditQty("");
-  };
-
-  // ✅ Save quantity
-  const handleSaveQty = async (productId) => {
-    const qtyNumber = Number(editQty);
-
-    if (Number.isNaN(qtyNumber) || qtyNumber < 0) {
-      alert("Quantity must be a number 0 or more");
-      return;
-    }
-
+  const loadProducts = async () => {
     try {
-      await api.patch(`/products/${productId}`, { quantity: qtyNumber });
-
-      setProducts((prev) =>
-        prev.map((p) => (p.id === productId ? { ...p, quantity: qtyNumber } : p))
-      );
-
-      setEditingId(null);
-      setEditQty("");
-    } catch (err) {
-      console.log("Error updating quantity:", err);
-      alert("Failed to update quantity");
-    }
+      const res = await api.get("/admin/products");
+      setProducts(res.data.data || []);
+    } catch (error) { console.log(error); }
   };
 
-  // ✅ Delete product
-  const handleDelete = async (productId) => {
-    const ok = window.confirm("Are you sure you want to delete this product?");
-    if (!ok) return;
-
+  const loadCategories = async () => {
     try {
-      await api.delete(`/products/${productId}`);
-
-      setProducts((prev) => prev.filter((p) => p.id !== productId));
-
-      setTimeout(() => {
-        const newTotalPages = Math.ceil((products.length - 1) / itemsPerPage);
-        if (currentPage > newTotalPages) {
-          setCurrentPage(Math.max(newTotalPages, 1));
-        }
-      }, 0);
-    } catch (err) {
-      console.log("Error deleting product:", err);
-      alert("Failed to delete product");
-    }
+      const res = await api.get("/admin/categories");
+      setCategories(res.data.data || []);
+    } catch (error) { console.log(error); }
   };
 
-  // ✅ ADD PRODUCT: open modal + reset form
-  const openAddModal = () => {
-    setNewProduct({
-      id: String(Date.now()), // ✅ id string
-      name: "",
-      price: "",
-      category: "",
-      image: "",
-      quantity: "",
-      description: "",
-    });
-    setIsAddOpen(true);
-  };
-
-  const closeAddModal = () => {
-    setIsAddOpen(false);
-  };
-
-  const handleNewChange = (e) => {
-    const { name, value } = e.target;
-    setNewProduct((prev) => ({ ...prev, [name]: value }));
-  };
-
-  // ✅ Save new product to db.json
-  const handleAddProduct = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!newProduct.name.trim()) return alert("Name is required");
-    if (!newProduct.category.trim()) return alert("Category is required");
-    if (!newProduct.image.trim()) return alert("Image is required");
-    if (!newProduct.description.trim()) return alert("Description is required");
-
-    const priceNum = Number(newProduct.price);
-    const qtyNum = Number(newProduct.quantity);
-
-    if (Number.isNaN(priceNum) || priceNum <= 0) return alert("Price must be a valid number");
-    if (Number.isNaN(qtyNum) || qtyNum < 0) return alert("Quantity must be 0 or more");
-
-    const payload = {
-      ...newProduct,
-      id: String(newProduct.id), // ✅ ensure string
-      price: priceNum,
-      quantity: qtyNum,
-    };
-
     try {
-      const res = await api.post("/products", payload);
-
-      // ✅ update UI (add on top)
-      setProducts((prev) => [res.data, ...prev]);
-
-      // ✅ go to first page to see it
-      setCurrentPage(1);
-
-      closeAddModal();
-    } catch (err) {
-      console.log("Error adding product:", err);
-      alert("Failed to add product");
-    }
+      const payload = { ...form, price: Number(form.price), stock: Number(form.stock) };
+      if (editingProduct) {
+        await api.put(`/admin/products/${editingProduct.id}`, payload);
+      } else {
+        await api.post("/admin/products", payload);
+      }
+      await loadProducts();
+      setShowModal(false);
+    } catch (error) { alert("Operation failed"); }
   };
+
+  const toggleFeatured = async (product) => {
+    try {
+      const newValue = !product.isFeatured;
+      await api.put(`/admin/products/${product.id}/featured?isFeatured=${newValue}`);
+      loadProducts();
+    } catch (error) { alert("Failed to update status"); }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Delete this product?")) return;
+    await api.delete(`/admin/products/${id}`);
+    loadProducts();
+  };
+
+  // Pagination Calculations
+  const totalPages = Math.ceil(products.length / productsPerPage);
+  const indexOfLastProduct = currentPage * productsPerPage;
+  const indexOfFirstProduct = indexOfLastProduct - productsPerPage;
+  const currentProducts = products.slice(indexOfFirstProduct, indexOfLastProduct);
+
+  const goToNextPage = () => setCurrentPage((prev) => Math.min(prev + 1, totalPages));
+  const goToPrevPage = () => setCurrentPage((prev) => Math.max(prev - 1, 1));
 
   return (
-    <div className="w-full">
-      <div className="flex items-end justify-between mb-6">
-        <h1 className="text-2xl font-extrabold text-black">
-          Admin <span className="text-yellow-500">Products</span>
-        </h1>
-
-        <p className="text-sm text-gray-500">
-          <button
-            onClick={openAddModal}
-            className="px-4 py-2 rounded-lg bg-black text-yellow-400 font-semibold hover:bg-yellow-400 hover:text-black transition"
-          >
-            Add a Product
-          </button>
-        </p>
+    <div className="p-6 bg-[#F9FAFB] min-h-screen">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+        <div>
+          <h1 className="text-2xl font-black text-black">Product Inventory</h1>
+          <p className="text-gray-500 text-sm">Manage your catalog items</p>
+        </div>
+        <button
+          onClick={() => { setEditingProduct(null); setForm({name: "", imageUrl: "", description: "", price: "", stock: "", categoryId: "", isFeatured: false}); setShowModal(true); }}
+          className="bg-black text-yellow-400 px-6 py-3 rounded-xl font-bold hover:bg-gray-900 transition flex items-center gap-2 shadow-lg"
+        >
+          <RiAddLine /> Add Product
+        </button>
       </div>
 
-      {/* Table Container */}
-      <div className="bg-white rounded-2xl shadow border border-yellow-200 overflow-hidden">
-        {/* Head */}
-        <div className="grid grid-cols-6 bg-black text-yellow-400 font-semibold text-sm px-4 py-3">
-          <p>Image</p>
-          <p>Name</p>
-          <p>Category</p>
-          <p className="text-center">Qty</p>
-          <p>Price</p>
-          <p className="text-right">Actions</p>
-        </div>
-
-        {/* Rows */}
-        {currentProducts.map((p) => (
-          <div
-            key={p.id}
-            className="grid grid-cols-6 items-center text-sm px-4 py-3 border-b hover:bg-gray-50 transition"
-          >
-            <img
-              src={p.image}
-              alt={p.name}
-              className="w-12 h-12 object-contain rounded"
-            />
-
-            <p className="font-semibold text-black line-clamp-1">{p.name}</p>
-
-            <p className="text-gray-500 capitalize">{p.category}</p>
-
-            <div className="flex items-center justify-center gap-2">
-              {editingId === p.id ? (
-                <input
-                  type="number"
-                  min="0"
-                  value={editQty}
-                  onChange={(e) => setEditQty(e.target.value)}
-                  className="w-20 px-2 py-1 border rounded-md text-center focus:outline-none focus:border-yellow-400"
-                />
-              ) : (
-                <>
-                  <span className="font-bold text-black">{p.quantity ?? 0}</span>
-                  <span
-                    className={`text-xs px-2 py-0.5 rounded-full font-semibold ${stockBadge(
-                      p.quantity
-                    )}`}
-                  >
-                    {stockText(p.quantity)}
+      {/* Table */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="overflow-x-auto">
+        <table className="w-full text-left min-w-[700px]">
+          <thead className="bg-gray-100 text-gray-500 text-[10px] uppercase tracking-widest">
+            <tr>
+              <th className="p-4">Image</th>
+              <th className="p-4">Product Name</th>
+              <th className="p-4">Category</th>
+              <th className="p-4">Price</th>
+              <th className="p-4">Stock</th>
+              <th className="p-4 text-center">Status</th>
+              <th className="p-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-50">
+            {currentProducts.map((product) => (
+              <tr key={product.id} className="hover:bg-yellow-50/50 transition">
+                <td className="p-4"><img src={product.imageUrl} className="w-12 h-12 rounded-lg object-cover" alt="" /></td>
+                <td className="p-4 font-bold text-gray-900">{product.name}</td>
+                <td className="p-4 text-sm text-gray-500">{product.categoryName}</td>
+                <td className="p-4 font-black">₹{product.price}</td>
+                <td className="p-4 text-sm font-bold">{product.stock} left</td>
+                <td className="p-4 text-center">
+                  <span className={`px-3 py-1 rounded-lg text-[10px] font-bold ${product.isFeatured ? "bg-black text-yellow-400" : "bg-gray-100 text-gray-400"}`}>
+                    {product.isFeatured ? "FEATURED" : "STANDARD"}
                   </span>
-                </>
-              )}
-            </div>
-
-            <p className="font-bold text-black">₹{p.price}</p>
-
-            <div className="flex gap-2 justify-end">
-              {editingId === p.id ? (
-                <>
-                  <button
-                    onClick={() => handleSaveQty(p.id)}
-                    className="px-3 py-1 text-xs bg-black text-yellow-400 rounded hover:bg-yellow-400 hover:text-black transition"
-                  >
-                    Save
+                </td>
+                <td className="p-4 text-right flex justify-end gap-2">
+                  <button onClick={() => { setEditingProduct(product); setForm(product); setShowModal(true); }} className="text-blue-600 p-2 hover:bg-blue-50 rounded-lg"><RiEditLine size={18}/></button>
+                  <button onClick={() => handleDelete(product.id)} className="text-red-500 p-2 hover:bg-red-50 rounded-lg"><RiDeleteBinLine size={18}/></button>
+                  <button onClick={() => toggleFeatured(product)} className="text-yellow-500 p-2 hover:bg-yellow-50 rounded-lg">
+                    {product.isFeatured ? <RiStarFill size={18}/> : <RiStarLine size={18}/>}
                   </button>
-                  <button
-                    onClick={handleEditCancel}
-                    className="px-3 py-1 text-xs border border-gray-300 text-gray-700 rounded hover:bg-gray-100 transition"
-                  >
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() => handleEditStart(p)}
-                    className="px-3 py-1 text-xs bg-black text-yellow-400 rounded hover:bg-yellow-400 hover:text-black transition"
-                  >
-                    Edit
-                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        </div>
+      </div>
 
-                  <button
-                    onClick={() => handleDelete(p.id)}
-                    className="px-3 py-1 text-xs border border-red-400 text-red-600 rounded hover:bg-red-500 hover:text-white transition"
-                  >
-                    Delete
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        ))}
-
-        {products.length === 0 && (
-          <div className="p-6 text-center text-gray-500">No products found.</div>
-        )}
-
-        {/* Pagination */}
-        <div className="flex items-center justify-between px-4 py-3">
-          <p className="text-sm text-gray-600">
-            Page <span className="font-semibold">{currentPage}</span> of{" "}
-            <span className="font-semibold">{totalPages || 1}</span>
+      {/* Pagination Controls */}
+      {products.length > 0 && (
+        <div className="flex justify-between items-center mt-6 px-4">
+          <p className="text-sm text-gray-500">
+            Showing <span className="font-bold text-gray-900">{indexOfFirstProduct + 1}</span> to <span className="font-bold text-gray-900">{Math.min(indexOfLastProduct, products.length)}</span> of <span className="font-bold text-gray-900">{products.length}</span> entries
           </p>
-
-          <div className="flex items-center gap-2">
+          
+          <div className="flex gap-2">
             <button
-              onClick={goPrev}
+              onClick={goToPrevPage}
               disabled={currentPage === 1}
-              className="px-3 py-1 text-sm rounded border border-gray-300 disabled:opacity-50 hover:bg-gray-100"
+              className="px-4 py-2 border border-gray-200 bg-white rounded-xl text-sm font-bold text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition"
             >
-              Prev
+              Previous
             </button>
-
-            <div className="flex gap-1">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <button
-                  key={page}
-                  onClick={() => setCurrentPage(page)}
-                  className={`w-8 h-8 rounded text-sm font-semibold transition
-                    ${
-                      page === currentPage
-                        ? "bg-black text-yellow-400"
-                        : "border border-gray-300 hover:bg-gray-100"
-                    }`}
-                >
-                  {page}
-                </button>
-              ))}
-            </div>
-
             <button
-              onClick={goNext}
+              onClick={goToNextPage}
               disabled={currentPage === totalPages || totalPages === 0}
-              className="px-3 py-1 text-sm rounded border border-gray-300 disabled:opacity-50 hover:bg-gray-100"
+              className="px-4 py-2 border border-gray-200 bg-white rounded-xl text-sm font-bold text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition"
             >
               Next
             </button>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* ✅ ADD PRODUCT MODAL */}
-      {isAddOpen && (
-        <div
-          className="fixed inset-0 bg-black/70 flex items-center justify-center px-4 z-50"
-          onClick={closeAddModal}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl bg-white rounded-2xl shadow-xl border border-yellow-200 overflow-hidden"
-          >
-            <div className="bg-black text-yellow-400 px-6 py-4 flex items-center justify-between">
-              <div>
-                <p className="text-sm font-semibold">Add Product</p>
-                <p className="text-xs text-yellow-200">Fill product details and save</p>
-              </div>
-
-              <button
-                onClick={closeAddModal}
-                className="text-yellow-400 hover:text-white transition text-xl font-bold"
-              >
-                ✕
-              </button>
+      {/* Modal */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center z-50 p-4">
+          <div className="bg-white p-8 rounded-2xl w-full max-w-lg shadow-2xl">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-black">{editingProduct ? "Edit Product" : "New Product"}</h2>
+              <button onClick={() => setShowModal(false)}><RiCloseLine size={24}/></button>
             </div>
-
-            <form onSubmit={handleAddProduct} className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="md:col-span-2">
-                <label className="text-sm font-semibold text-gray-700">Name</label>
-                <input
-                  name="name"
-                  value={newProduct.name}
-                  onChange={handleNewChange}
-                  className="w-full mt-1 px-3 py-2 border rounded-lg focus:outline-none focus:border-yellow-400"
-                  placeholder="Product name"
-                />
-              </div>
-
-              <div>
-                <label className="text-sm font-semibold text-gray-700">Category</label>
-                <input
-                  name="category"
-                  value={newProduct.category}
-                  onChange={handleNewChange}
-                  className="w-full mt-1 px-3 py-2 border rounded-lg focus:outline-none focus:border-yellow-400"
-                  placeholder="whey / creatine / etc"
-                />
-              </div>
-
-              <div>
-                <label className="text-sm font-semibold text-gray-700">Price</label>
-                <input
-                  name="price"
-                  value={newProduct.price}
-                  onChange={handleNewChange}
-                  type="number"
-                  min="1"
-                  className="w-full mt-1 px-3 py-2 border rounded-lg focus:outline-none focus:border-yellow-400"
-                  placeholder="₹"
-                />
-              </div>
-
-              <div>
-                <label className="text-sm font-semibold text-gray-700">Quantity</label>
-                <input
-                  name="quantity"
-                  value={newProduct.quantity}
-                  onChange={handleNewChange}
-                  type="number"
-                  min="0"
-                  className="w-full mt-1 px-3 py-2 border rounded-lg focus:outline-none focus:border-yellow-400"
-                  placeholder="0"
-                />
-              </div>
-
-              <div>
-                <label className="text-sm font-semibold text-gray-700">Image Path</label>
-                <input
-                  name="image"
-                  value={newProduct.image}
-                  onChange={handleNewChange}
-                  className="w-full mt-1 px-3 py-2 border rounded-lg focus:outline-none focus:border-yellow-400"
-                  placeholder="/Allproducts/pro1.jpg"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="text-sm font-semibold text-gray-700">Description</label>
-                <textarea
-                  name="description"
-                  value={newProduct.description}
-                  onChange={handleNewChange}
-                  className="w-full mt-1 px-3 py-2 border rounded-lg focus:outline-none focus:border-yellow-400"
-                  rows={4}
-                  placeholder="Product description..."
-                />
-              </div>
-
-              <div className="md:col-span-2 flex justify-end gap-3 mt-2">
-                <button
-                  type="button"
-                  onClick={closeAddModal}
-                  className="px-5 py-2 rounded-lg border border-black text-black font-semibold hover:bg-black hover:text-yellow-400 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-lg bg-black text-yellow-400 font-semibold hover:bg-yellow-400 hover:text-black transition"
-                >
-                  Save Product
-                </button>
-              </div>
+            <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
+              <input name="name" placeholder="Name" value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} className="col-span-2 border-2 p-3 rounded-xl outline-none focus:border-yellow-400" required />
+              <input name="imageUrl" placeholder="Image URL" value={form.imageUrl} onChange={(e) => setForm({...form, imageUrl: e.target.value})} className="col-span-2 border-2 p-3 rounded-xl outline-none focus:border-yellow-400" />
+              <input name="price" type="number" placeholder="Price" value={form.price} onChange={(e) => setForm({...form, price: e.target.value})} className="border-2 p-3 rounded-xl outline-none focus:border-yellow-400" required />
+              <input name="stock" type="number" placeholder="Stock" value={form.stock} onChange={(e) => setForm({...form, stock: e.target.value})} className="border-2 p-3 rounded-xl outline-none focus:border-yellow-400" required />
+              <select name="categoryId" value={form.categoryId} onChange={(e) => setForm({...form, categoryId: e.target.value})} className="col-span-2 border-2 p-3 rounded-xl outline-none focus:border-yellow-400" required>
+                <option value="">Select Category</option>
+                {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              <button type="submit" className="col-span-2 bg-black text-yellow-400 py-3 rounded-xl font-bold hover:bg-gray-900 transition">Save Product</button>
             </form>
           </div>
         </div>

@@ -18,8 +18,8 @@ const HeroSection = () => {
       </video>
 
       {/* overlay */}
-      <div className="absolute bottom-60 left-1/2 transform -translate-x-1/2 text-center px-4">
-        <h1 className="text-4xl md:text-5xl font-bold text-white drop-shadow-lg">
+      <div className="absolute bottom-16 sm:bottom-28 md:bottom-40 lg:bottom-60 left-1/2 transform -translate-x-1/2 text-center px-4">
+        <h1 className="text-2xl sm:text-4xl md:text-5xl font-bold text-white drop-shadow-lg">
           Premium Fitness Supplements
         </h1>
 

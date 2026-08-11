@@ -1,9 +1,13 @@
-import React, { useEffect, useState } from "react";
-import { AiOutlineHeart } from "react-icons/ai";
-import { FaShoppingCart } from "react-icons/fa";
+import React from "react";
+import { 
+  RiHeartFill, 
+  RiHeartLine, 
+  RiShoppingCartLine, 
+  RiFlashlightFill 
+} from "react-icons/ri";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { useCart } from "../Contexts/CartContext.jsx";
+import { useCart } from "../Contexts/CartContext";
 import { useWishlist } from "../Contexts/WishlistContext";
 
 const ProductCard = ({ product }) => {
@@ -11,105 +15,137 @@ const ProductCard = ({ product }) => {
   const { wishlist, toggleWishlist } = useWishlist();
   const navigate = useNavigate();
 
-  const [liked, setLiked] = useState(false);
-
   if (!product) return null;
 
-  // sync wishlist state
-  useEffect(() => {
-    const exists = wishlist.some((item) => item.id === product.id);
-    setLiked(exists);
-  }, [wishlist, product.id]);
+  const liked = wishlist.some((item) => item.id === product.id);
 
-  // add to cart
   const handleAddToCart = (e) => {
     e.stopPropagation();
     addToCart(product);
-
     toast.success("Added to cart 🛒", {
       autoClose: 2000,
     });
   };
 
-  // ✅ buy now
   const handleBuyNow = (e) => {
     e.stopPropagation();
-
-    toast.success("Proceeding to checkout ⚡", {
-      autoClose: 1500,
-    });
-
-    navigate("/checkout", {
+    navigate("/addresses", {
       state: {
-        buyNowProduct: {
-          ...product,
-          quantity: 1,
-        },
+        productId: product.id,
+        quantity: 1,
       },
     });
+  };
+
+  const handleWishlist = async (e) => {
+    e.stopPropagation();
+    try {
+      const added = await toggleWishlist(product);
+      if (added) {
+        toast.success("Added to wishlist ❤️");
+      } else {
+        toast.info("Removed from wishlist");
+      }
+    } catch (err) {
+      console.log(err);
+      toast.error("Wishlist operation failed");
+    }
   };
 
   return (
     <div
       onClick={() => navigate(`/products/${product.id}`)}
-      className="bg-white rounded-xl shadow-md hover:shadow-xl transition cursor-pointer
-                 flex flex-col h-full border border-gray-200"
+      className="
+        group 
+        bg-white 
+        rounded-[1.25rem] 
+        p-3
+        border border-gray-100/80
+        hover:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.08)]
+        transition-all duration-300 
+        cursor-pointer 
+        flex flex-col h-full
+      "
     >
-      {/* image */}
-      <div className="relative flex items-center justify-center h-72 rounded-t-xl">
-        <img
-          src={product.image}
-          alt={product.name}
-          className="w-44 h-60 object-contain"
-        />
+      {/* Image Container with Inner Styling */}
+      <div className="relative w-full h-[260px] bg-white rounded-xl flex items-center justify-center overflow-hidden mb-4">
+        
+        {/* Floating Wishlist Button */}
+        <button
+          onClick={handleWishlist}
+          className="
+            absolute top-3 right-3 z-10 
+            w-9 h-9 
+            flex items-center justify-center 
+            rounded-full bg-white shadow-sm border border-gray-300 
+            hover:scale-110 active:scale-95 
+            transition-all duration-200
+          "
+        >
+          {liked ? (
+            <RiHeartFill className="text-red-500 text-[18px]" />
+          ) : (
+            <RiHeartLine className="text-gray-400 hover:text-black text-[18px] transition-colors" />
+          )}
+        </button>
 
-        {/* wishlist */}
-        <AiOutlineHeart
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleWishlist(product);
-          }}
-          className={`absolute top-3 right-3 text-xl p-1 rounded-full transition
-            ${
-              liked
-                ? "bg-red-500 text-white"
-                : "bg-black/70 text-white hover:text-yellow-400"
-            }`}
+        <img
+          src={product.imageUrl}
+          alt={product.name}
+          className="
+            w-[75%] h-[75%] 
+            object-contain 
+            group-hover:scale-110 
+            transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]
+          "
         />
       </div>
 
-      {/* content */}
-      <div className="p-4 flex flex-col flex-grow">
-        <h3 className="font-bold text-lg text-black">
+      {/* Product Information */}
+      <div className="flex flex-col flex-grow px-1.5">
+        <h3 className="font-bold text-[15px] text-gray-900 leading-tight">
           {product.name}
         </h3>
-
-        <p className="text-sm text-gray-500 line-clamp-2 mt-1">
+        
+        <p className="text-[13px] text-gray-400 line-clamp-2 mt-1.5 leading-[1.6]">
           {product.description}
         </p>
 
-        <span className="font-bold text-yellow-500 text-xl mt-3">
-          ₹{product.price}
-        </span>
+        <div className="mt-3 mb-4">
+          <span className="font-extrabold text-[20px] text-black tracking-tight">
+            ₹{product.price}
+          </span>
+        </div>
 
-       
-        <div className="flex gap-3 mt-auto pt-4">
+        {/* Action Buttons */}
+        <div className="flex gap-2 mt-auto pt-1">
           <button
             onClick={handleAddToCart}
-            className="flex-1 flex items-center justify-center gap-2
-                       bg-black text-yellow-400 py-2 rounded-lg
-                       hover:bg-yellow-400 hover:text-black transition font-semibold"
+            className="
+              flex-1 flex items-center justify-center gap-1.5 
+              bg-black text-yellow-400 
+              py-2.5 rounded-xl 
+              font-bold text-[13px] tracking-wide uppercase
+              hover:bg-gray-900 active:scale-95 
+              transition-all duration-200 
+            "
           >
-            <FaShoppingCart />
+            <RiShoppingCartLine className="text-[16px] mb-0.5" />
             Add
           </button>
 
           <button
             onClick={handleBuyNow}
-            className="flex-1 flex items-center justify-center gap-2
-                       border-2 border-black text-black py-2 rounded-lg
-                       hover:bg-black hover:text-yellow-400 transition font-semibold"
+            className="
+              flex-1 flex items-center justify-center gap-1.5 
+              bg-yellow-400 text-black 
+              py-2.5 rounded-xl 
+              font-bold text-[13px] tracking-wide uppercase
+              hover:bg-[#FACC15] active:scale-95 
+              transition-all duration-200 
+            "
           >
+            <RiFlashlightFill className="text-[16px] mb-0.5" />
             Buy Now
           </button>
         </div>

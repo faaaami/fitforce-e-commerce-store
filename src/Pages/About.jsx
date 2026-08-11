@@ -15,11 +15,11 @@ const About = () => {
       <div className="max-w-5xl mx-auto">
 
         {/* hero */}
-        <h1 className="text-white text-4xl font-extrabold mb-6">
+        <h1 className="text-white text-3xl sm:text-4xl font-extrabold mb-6">
           About <span className="text-yellow-500">FITFORCE</span>
         </h1>
 
-        <p className="text-lg text-white max-w-3xl mb-12">
+        <p className="text-base sm:text-lg text-white max-w-3xl mb-12">
           FITFORCE was created with one simple belief — fitness should be honest,
           accessible, and built for real people, not just professional athletes.
         </p>
@@ -51,8 +51,8 @@ const About = () => {
         </div>
 
         {/* WHY CHOOSE US */}
-        <div className="bg-gray-100 rounded-2xl p-10 mb-16">
-          <h2 className="text-2xl font-bold mb-6">
+        <div className="bg-gray-100 rounded-2xl p-6 sm:p-10 mb-16">
+          <h2 className="text-xl sm:text-2xl font-bold mb-6">
             Why People Choose <span className="text-yellow-500">FITFORCE</span>
           </h2>
 

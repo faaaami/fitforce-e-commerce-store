@@ -1,5 +1,4 @@
 import * as yup from "yup";
-import { yupResolver } from "@hookform/resolvers/yup";
 
 // -- Yup Validation Schema --
 const schema = yup.object().shape({
@@ -14,4 +13,4 @@ const schema = yup.object().shape({
   phone: yup.string().matches(/^[0-9]+$/, "Phone must be numbers"),
   age: yup.number().min(12, "Age must be 12 or above").required("Age is required"),
 });
-export default y;
+export default schema;

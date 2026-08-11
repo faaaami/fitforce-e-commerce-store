@@ -11,7 +11,7 @@ const OrderSuccess = () => {
         ✓
       </div>
 
-      <h1 className="text-3xl font-bold mb-2">
+      <h1 className="text-2xl sm:text-3xl font-bold mb-2">
         Order Placed Successfully
       </h1>
 
