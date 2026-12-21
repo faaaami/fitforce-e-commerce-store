@@ -1,158 +1,124 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { FiBox, FiDollarSign, FiShoppingCart, FiUsers } from "react-icons/fi";
+import { CategoryScale, Chart as ChartJS, Filler, LinearScale, LineElement, PointElement, Tooltip } from "chart.js";
+import { Line } from "react-chartjs-2";
+
 import api from "../../Services/api";
+import { formatDate, formatPrice, shortId } from "../../utils/format";
+import { StatusBadge, PageLoader } from "../../Components/ui";
+import { AdminHeader, Panel, StatTile } from "../AdminUI";
 
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  Tooltip,
-  Legend,
-} from "chart.js";
-
-import { Bar, Line } from "react-chartjs-2";
-
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  Tooltip,
-  Legend
-);
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler);
 
 const AdminDashboard = () => {
-  const [stats, setStats] = useState({
-    totalUsers: 0,
-    totalOrders: 0,
-    totalProducts: 0,
-    totalRevenue: 0,
-    orders: [],
-  });
-
-  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState(null);
+  const [orders, setOrders] = useState([]);
 
   useEffect(() => {
-    fetchDashboard();
+    api
+      .get("/admin/dashboard")
+      .then((res) => setStats(res.data.data))
+      .catch((err) => {
+        console.error("Dashboard failed", err);
+        setStats({ totalUsers: 0, totalOrders: 0, totalProducts: 0, totalRevenue: 0, orders: [] });
+      });
+    api
+      .get("/admin/orders")
+      .then((res) => {
+        const list = res.data?.data || [];
+        setOrders([...list].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+      })
+      .catch(() => {});
   }, []);
 
-  const fetchDashboard = async () => {
-    try {
-      const res = await api.get("/admin/dashboard");
+  const recent = orders.slice(0, 6);
+  // Cancelled orders don't count as revenue.
+  const live = useMemo(() => orders.filter((o) => o.status !== "Cancelled"), [orders]);
+  const revenue = orders.length ? live.reduce((s, o) => s + (o.total || 0), 0) : stats?.totalRevenue || 0;
 
-      setStats(res.data.data);
-    } catch (err) {
-      console.log(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Revenue per day: the dashboard's chart data, or the order list when that is empty.
+  const series = useMemo(() => {
+    const byDay = new Map();
+    const points = stats?.orders?.length ? stats.orders : live.map((o) => ({ date: o.createdAt, total: o.total }));
+    points.forEach((o) => {
+      const day = new Date(o.date).toISOString().slice(0, 10);
+      byDay.set(day, (byDay.get(day) || 0) + (o.total || 0));
+    });
+    return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-30);
+  }, [stats, live]);
 
-  // Loading UI
-  if (loading) {
-    return (
-      <div className="h-screen flex items-center justify-center text-lg">
-        Loading dashboard...
-      </div>
-    );
-  }
+  if (!stats) return <PageLoader label="Loading dashboard…" />;
 
-  // BAR CHART (Overview)
-  const barData = {
-    labels: ["Users", "Orders", "Products"],
-    datasets: [
-      {
-        label: "Overview",
-        data: [
-          stats.totalUsers,
-          stats.totalOrders,
-          stats.totalProducts,
-        ],
-        backgroundColor: ["#000", "#facc15", "#000"],
-        borderRadius: 10,
-      },
-    ],
-  };
-
-  // LINE CHART (Revenue)
-  const lineData = {
-    labels: stats.orders?.map((_, i) => `Order ${i + 1}`),
+  const chartData = {
+    labels: series.map(([d]) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" })),
     datasets: [
       {
         label: "Revenue",
-        data: stats.orders?.map((o) => o.total || 0),
-        borderColor: "#facc15",
-        backgroundColor: "#facc15",
-        tension: 0.4,
+        data: series.map(([, v]) => v),
+        borderColor: "#0a0a0a",
+        backgroundColor: "rgba(250, 204, 21, 0.35)",
+        pointBackgroundColor: "#0a0a0a",
+        fill: true,
+        tension: 0.3,
       },
     ],
   };
 
   return (
-    <div className="p-6 bg-gray-100 min-h-screen">
+    <>
+      <AdminHeader title="Dashboard" subtitle="How the store is doing" />
 
-      {/* HEADER */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold">
-          Admin <span className="text-yellow-500">Dashboard</span>
-        </h1>
-        <p className="text-gray-500">
-          Overview of your store performance
-        </p>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile label="Revenue (excl. cancelled)" value={formatPrice(revenue)} icon={FiDollarSign} accent />
+        <StatTile label="Orders" value={stats.totalOrders} icon={FiShoppingCart} />
+        <StatTile label="Customers" value={stats.totalUsers} icon={FiUsers} />
+        <StatTile label="Products" value={stats.totalProducts} icon={FiBox} />
       </div>
 
-      {/* STATS CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
+      <div className="mt-6 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+        <Panel className="p-5">
+          <h2 className="font-semibold">Revenue by day</h2>
+          <p className="text-xs text-neutral-500">Last 30 days with orders</p>
+          <div className="mt-4 h-72">
+            {series.length ? (
+              <Line
+                data={chartData}
+                options={{
+                  maintainAspectRatio: false,
+                  plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => formatPrice(c.parsed.y) } } },
+                  scales: { y: { ticks: { callback: (v) => formatPrice(v) }, grid: { color: "#f0f0f0" } }, x: { grid: { display: false } } },
+                }}
+              />
+            ) : (
+              <p className="flex h-full items-center justify-center text-sm text-neutral-500">No orders yet</p>
+            )}
+          </div>
+        </Panel>
 
-        <div className="bg-white p-6 rounded-2xl shadow">
-          <h3 className="text-gray-500">Users</h3>
-          <p className="text-3xl font-bold">
-            {stats.totalUsers}
-          </p>
-        </div>
-
-        <div className="bg-white p-6 rounded-2xl shadow">
-          <h3 className="text-gray-500">Orders</h3>
-          <p className="text-3xl font-bold">
-            {stats.totalOrders}
-          </p>
-        </div>
-
-        <div className="bg-white p-6 rounded-2xl shadow">
-          <h3 className="text-gray-500">Products</h3>
-          <p className="text-3xl font-bold">
-            {stats.totalProducts}
-          </p>
-        </div>
-
-        <div className="bg-white p-6 rounded-2xl shadow">
-          <h3 className="text-gray-500">Revenue</h3>
-          <p className="text-3xl font-bold text-green-600">
-            ₹{stats.totalRevenue}
-          </p>
-        </div>
-
+        <Panel>
+          <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
+            <h2 className="font-semibold">Recent orders</h2>
+            <Link to="/admin/orders" className="text-sm font-medium underline underline-offset-4">View all</Link>
+          </div>
+          <ul className="divide-y divide-neutral-100">
+            {recent.length === 0 && <li className="px-5 py-10 text-center text-sm text-neutral-500">No orders yet</li>}
+            {recent.map((o) => (
+              <li key={o.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium">#{shortId(o.id)} · {o.userSnapshot?.name || "Customer"}</p>
+                  <p className="text-xs text-neutral-500">{formatDate(o.createdAt)}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <StatusBadge status={o.status} />
+                  <span className="w-20 text-right font-semibold">{formatPrice(o.total)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       </div>
-
-      {/* CHARTS */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
-
-        <div className="bg-white p-6 rounded-2xl shadow">
-          <h2 className="font-bold mb-4">Overview</h2>
-          <Bar data={barData} />
-        </div>
-
-        <div className="bg-white p-6 rounded-2xl shadow">
-          <h2 className="font-bold mb-4">Revenue Trend</h2>
-          <Line data={lineData} />
-        </div>
-
-      </div>
-
-    </div>
+    </>
   );
 };
 

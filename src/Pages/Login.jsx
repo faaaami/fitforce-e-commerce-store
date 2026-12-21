@@ -1,145 +1,116 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useFormik } from "formik";
+import * as Yup from "yup";
+import { toast } from "react-toastify";
+
 import api from "../Services/api";
-import { loginSchema } from "../Validations/authSchema";
 import { useAuth } from "../Contexts/AuthContext";
-import Navbar from "../Components/Navbar";
+import { loginSchema } from "../Validations/authSchema";
+import { apiError } from "../utils/format";
+import AuthShell, { FormAlert, FormField } from "../Components/AuthShell";
+import { Spinner } from "../Components/ui";
 
-const Login = () => {
-  const navigate = useNavigate();
-  const { login } = useAuth();
-
+const ForgotPassword = ({ initialEmail, onBack }) => {
+  const [sent, setSent] = useState(false);
   const formik = useFormik({
-    initialValues: {
-      email: "",
-      password: "",
-    },
-    validationSchema: loginSchema,
-
-    onSubmit: async (values) => {
+    initialValues: { email: initialEmail || "" },
+    validationSchema: Yup.object({ email: Yup.string().email("Enter a valid email").required("Email is required") }),
+    onSubmit: async ({ email }, { setStatus }) => {
+      setStatus(null);
       try {
-        const res = await api.post(
-          "/auth/login",
-          {
-            email: values.email,
-            password: values.password,
-          },
-          {
-            withCredentials: true, // IMPORTANT
-          }
-        );
-
-        if (!res.data.success) {
-          alert(res.data.message);
-          return;
-        }
-
-        const userData = res.data.data;
-
-        localStorage.setItem(
-          "token",
-          userData.accessToken
-        );
-
-        localStorage.setItem(
-          "user",
-          JSON.stringify(userData)
-        );
-
-        login(userData);
-
-        navigate("/");
+        await api.post("/auth/forgot-password", { email });
+        setSent(true);
       } catch (err) {
-        console.log("Login error", err);
-
-        alert(
-          err.response?.data?.message ||
-            "Login failed"
-        );
+        setStatus(apiError(err, "Couldn't send the reset link. Please try again."));
       }
     },
   });
 
   return (
-    <>
-      <Navbar />
-
-      <div className="min-h-screen flex items-center justify-center bg-black px-4">
-        <form
-          onSubmit={formik.handleSubmit}
-          className="w-full max-w-sm bg-white rounded-2xl border-2 border-yellow-400 p-5 space-y-4"
-        >
-          {/* heading */}
-          <h2 className="text-xl font-extrabold text-black text-center">
-            LOGIN
-          </h2>
-
-          <p className="text-center text-xs text-black/60">
-            Welcome back. Stay strong.
-          </p>
-
-          {/* email */}
-          <div>
-            <input
-              type="email"
-              name="email"
-              placeholder="Email"
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-              value={formik.values.email}
-              className="w-full rounded-xl border-2 border-black px-3 py-2 text-sm focus:outline-none focus:border-yellow-400"
-            />
-
-            {formik.touched.email &&
-              formik.errors.email && (
-                <p className="text-xs text-yellow-500 mt-1">
-                  {formik.errors.email}
-                </p>
-              )}
-          </div>
-
-          {/* password */}
-          <div>
-            <input
-              type="password"
-              name="password"
-              placeholder="Password"
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-              value={formik.values.password}
-              className="w-full rounded-xl border-2 border-black px-3 py-2 text-sm focus:outline-none focus:border-yellow-400"
-            />
-
-            {formik.touched.password &&
-              formik.errors.password && (
-                <p className="text-xs text-yellow-500 mt-1">
-                  {formik.errors.password}
-                </p>
-              )}
-          </div>
-
-          {/* button */}
-          <button
-            type="submit"
-            className="w-full bg-black text-yellow-400 font-bold py-2 rounded-xl border-2 border-black hover:bg-yellow-400 hover:text-black transition"
-          >
-            LOGIN
+    <AuthShell title="Reset your password" subtitle="We'll email you a link to choose a new password.">
+      {sent ? (
+        <div className="space-y-6">
+          <FormAlert tone="success">
+            If an account exists for <strong>{formik.values.email}</strong>, a reset link is on its way. Check your inbox and spam folder.
+          </FormAlert>
+          <button type="button" onClick={onBack} className="btn btn-dark w-full">Back to sign in</button>
+        </div>
+      ) : (
+        <form onSubmit={formik.handleSubmit} noValidate className="space-y-5">
+          <FormAlert>{formik.status}</FormAlert>
+          <FormField formik={formik} name="email" label="Email address" type="email" autoComplete="email" />
+          <button type="submit" disabled={formik.isSubmitting} className="btn btn-dark btn-lg w-full">
+            {formik.isSubmitting && <Spinner className="h-4 w-4 border-neutral-500 border-t-white" />} Send reset link
           </button>
-
-          {/* signup link */}
-          <p className="text-center text-xs text-black">
-            New here?{" "}
-            <span
-              onClick={() => navigate("/signin")}
-              className="font-bold cursor-pointer hover:underline"
-            >
-              Create an account
-            </span>
-          </p>
+          <button type="button" onClick={onBack} className="w-full text-center text-sm font-medium text-neutral-600 hover:text-ink">
+            Back to sign in
+          </button>
         </form>
-      </div>
-    </>
+      )}
+    </AuthShell>
+  );
+};
+
+const Login = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useAuth();
+  const [forgot, setForgot] = useState(false);
+
+  const formik = useFormik({
+    initialValues: { email: location.state?.email || "", password: "" },
+    validationSchema: loginSchema,
+    onSubmit: async (values, { setStatus }) => {
+      setStatus(null);
+      try {
+        const res = await api.post("/auth/login", { email: values.email, password: values.password });
+        if (!res.data.success) {
+          setStatus(res.data.message || "Login failed");
+          return;
+        }
+        login(res.data.data);
+        toast.success("Welcome back!");
+        const from = location.state?.from;
+        navigate(from && from !== "/login" ? from : "/", { replace: true, state: location.state?.fromState });
+      } catch (err) {
+        setStatus(
+          err.response?.status === 401 ? "Incorrect email or password." : apiError(err, "Login failed. Please try again.")
+        );
+      }
+    },
+  });
+
+  if (forgot) return <ForgotPassword initialEmail={formik.values.email} onBack={() => setForgot(false)} />;
+
+  return (
+    <AuthShell title="Sign in" subtitle="Welcome back. Sign in to check out, track orders and use your wishlist.">
+      <form onSubmit={formik.handleSubmit} noValidate className="space-y-5">
+        <FormAlert>{formik.status}</FormAlert>
+        <FormField formik={formik} name="email" label="Email address" type="email" autoComplete="email" />
+        <FormField
+          formik={formik}
+          name="password"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          right={
+            <button type="button" onClick={() => setForgot(true)} className="mb-1.5 text-sm font-medium text-neutral-600 underline underline-offset-4 hover:text-ink">
+              Forgot password?
+            </button>
+          }
+        />
+        <button type="submit" disabled={formik.isSubmitting} className="btn btn-dark btn-lg w-full">
+          {formik.isSubmitting && <Spinner className="h-4 w-4 border-neutral-500 border-t-white" />} Sign in
+        </button>
+      </form>
+      <p className="mt-8 border-t border-neutral-200 pt-6 text-center text-sm text-neutral-600">
+        New to FitForce?{" "}
+        <Link to="/signin" state={location.state} className="link">
+          Create an account
+        </Link>
+      </p>
+    </AuthShell>
   );
 };
 

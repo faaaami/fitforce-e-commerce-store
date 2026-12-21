@@ -1,307 +1,344 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate, Navigate } from "react-router-dom";
-import { useAuth } from "../Contexts/AuthContext";
-import Navbar from "../Components/Navbar";
-import api from "../Services/api";
+import React, { useCallback, useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { 
-  RiUserSmileLine, 
-  RiShoppingBag3Line, 
-  RiMapPinLine, 
-  RiLogoutCircleRLine,
-  RiFileList3Line,
-  RiArrowRightSLine,
-  RiTimeLine,
-  RiUser3Line,
-  RiMailLine
-} from "react-icons/ri";
+import { FiLock, FiLogOut, FiMapPin, FiPackage, FiPlus, FiTrash2, FiUser } from "react-icons/fi";
 
-const Profile = () => {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [profile, setProfile] = useState(null);
+import api from "../Services/api";
+import { useAuth } from "../Contexts/AuthContext";
+import { apiError, formatDate, formatPrice, shortId } from "../utils/format";
+import AddressForm from "../Components/AddressForm";
+import { EmptyState, PageLoader, Spinner, StatusBadge } from "../Components/ui";
 
-  const [pwForm, setPwForm] = useState({
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
-  const [pwError, setPwError] = useState("");
-  const [pwSaving, setPwSaving] = useState(false);
+const TABS = [
+  { id: "orders", label: "Orders", icon: FiPackage },
+  { id: "addresses", label: "Addresses", icon: FiMapPin },
+  { id: "details", label: "Profile details", icon: FiUser },
+  { id: "security", label: "Password", icon: FiLock },
+];
+
+/* ---------------- Orders ---------------- */
+const OrdersTab = () => {
+  const [orders, setOrders] = useState(null);
 
   useEffect(() => {
-    loadProfile();
-    loadOrders();
+    api
+      .get("/order")
+      .then((res) => {
+        const list = res.data.data || [];
+        setOrders([...list].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+      })
+      .catch((err) => {
+        toast.error(apiError(err, "Couldn't load your orders"));
+        setOrders([]);
+      });
   }, []);
 
-  const loadProfile = async () => {
-    try {
-      const res = await api.get("/profile");
-      setProfile(res.data.data);
-    } catch (err) {
-      console.log(err);
-    }
-  };
+  if (!orders) return <PageLoader label="Loading orders…" />;
 
-  const loadOrders = async () => {
+  if (orders.length === 0) {
+    return (
+      <EmptyState
+        icon={FiPackage}
+        title="No orders yet"
+        text="When you place an order it will show up here."
+        action={<Link to="/products" className="btn btn-dark">Start shopping</Link>}
+      />
+    );
+  }
+
+  return (
+    <div className="card overflow-hidden">
+      <table className="w-full text-left text-sm">
+        <thead className="hidden bg-surface text-xs uppercase tracking-wide text-neutral-500 sm:table-header-group">
+          <tr>
+            <th className="px-5 py-3 font-semibold">Order</th>
+            <th className="px-5 py-3 font-semibold">Date</th>
+            <th className="px-5 py-3 font-semibold">Status</th>
+            <th className="px-5 py-3 text-right font-semibold">Total</th>
+            <th className="px-5 py-3" />
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-neutral-200">
+          {orders.map((o) => (
+            <tr key={o.id} className="grid grid-cols-2 gap-1 px-5 py-4 sm:table-row sm:p-0">
+              <td className="font-semibold sm:px-5 sm:py-4">#{shortId(o.id)}</td>
+              <td className="text-right text-neutral-600 sm:px-5 sm:py-4 sm:text-left">{formatDate(o.createdAt)}</td>
+              <td className="sm:px-5 sm:py-4"><StatusBadge status={o.status} /></td>
+              <td className="text-right font-semibold sm:px-5 sm:py-4">{formatPrice(o.totalPrice)}</td>
+              <td className="col-span-2 pt-2 sm:px-5 sm:py-4 sm:text-right">
+                <Link to={`/orderdetails/${o.id}`} className="btn btn-outline btn-sm w-full sm:w-auto">
+                  View details
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+/* ---------------- Addresses ---------------- */
+const AddressesTab = () => {
+  const [addresses, setAddresses] = useState(null);
+  const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState(null);
+
+  const load = useCallback(async () => {
     try {
-      const res = await api.get("/order");
-      setOrders(res.data.data || []);
+      const res = await api.get("/address");
+      setAddresses(res.data.data || []);
     } catch (err) {
-      console.log(err);
+      toast.error(apiError(err, "Couldn't load your addresses"));
+      setAddresses([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const remove = async (id) => {
+    if (!window.confirm("Delete this address?")) return;
+    setDeleting(id);
+    try {
+      await api.delete(`/address/${id}`);
+      toast.success("Address deleted");
+      await load();
+    } catch (err) {
+      toast.error(apiError(err, "Couldn't delete the address"));
     } finally {
-      setLoading(false);
+      setDeleting(null);
     }
   };
 
-  // Login stores the first name as "Name"; the profile API has firstName/lastName.
-  const firstName = profile?.firstName || user?.Name || user?.firstName || "";
-  const lastName = profile?.lastName || user?.lastName || "";
-  const email = profile?.email || user?.Email || user?.email || "";
+  if (!addresses) return <PageLoader label="Loading addresses…" />;
 
-  const handlePasswordChange = async (e) => {
+  return (
+    <div className="space-y-4">
+      {adding ? (
+        <div className="card p-5 sm:p-6">
+          <h3 className="mb-5 font-semibold">New address</h3>
+          <AddressForm
+            onSaved={async () => {
+              setAdding(false);
+              await load();
+            }}
+            onCancel={() => setAdding(false)}
+          />
+        </div>
+      ) : (
+        <button type="button" onClick={() => setAdding(true)} className="btn btn-outline">
+          <FiPlus className="h-4 w-4" /> Add a new address
+        </button>
+      )}
+
+      {addresses.length === 0 && !adding ? (
+        <EmptyState icon={FiMapPin} title="No saved addresses" text="Save an address to check out faster." />
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {addresses.map((a) => (
+            <li key={a.id} className="card flex flex-col p-5">
+              <p className="flex items-center gap-2 font-semibold">
+                {a.fullName}
+                {a.isDefault && <span className="badge bg-brand text-ink">Default</span>}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+                {a.addressLine}
+                <br />
+                {a.city}, {a.state} {a.postalCode}
+              </p>
+              <p className="mt-2 text-sm text-neutral-600">Phone: {a.phoneNumber}</p>
+              <button
+                type="button"
+                onClick={() => remove(a.id)}
+                disabled={deleting === a.id}
+                className="mt-4 flex items-center gap-1.5 self-start text-sm font-medium text-neutral-600 hover:text-red-600"
+              >
+                {deleting === a.id ? <Spinner className="h-4 w-4" /> : <FiTrash2 className="h-4 w-4" />} Delete
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
+/* ---------------- Profile details ---------------- */
+const DetailsTab = ({ profile, onUpdated }) => {
+  const { user, login } = useAuth();
+  const [form, setForm] = useState({ firstName: profile?.firstName || "", lastName: profile?.lastName || "" });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const save = async (e) => {
     e.preventDefault();
-    setPwError("");
-
-    if (pwForm.newPassword.length < 6) {
-      setPwError("New password must be at least 6 characters.");
+    setError("");
+    if (form.firstName.trim().length < 2 || form.lastName.trim().length < 2) {
+      setError("First and last name must be at least 2 characters.");
       return;
     }
-
-    if (pwForm.newPassword !== pwForm.confirmPassword) {
-      setPwError("Passwords do not match.");
-      return;
+    setSaving(true);
+    try {
+      await api.put("/profile", { firstName: form.firstName.trim(), lastName: form.lastName.trim() });
+      login({ ...user, name: form.firstName.trim() });
+      toast.success("Profile updated");
+      onUpdated();
+    } catch (err) {
+      setError(apiError(err, "Couldn't update your profile"));
+    } finally {
+      setSaving(false);
     }
+  };
 
-    setPwSaving(true);
+  return (
+    <form onSubmit={save} className="card max-w-xl space-y-5 p-5 sm:p-6">
+      {error && <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label htmlFor="firstName" className="field-label">First name</label>
+          <input id="firstName" className="field" value={form.firstName} autoComplete="given-name" onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
+        </div>
+        <div>
+          <label htmlFor="lastName" className="field-label">Last name</label>
+          <input id="lastName" className="field" value={form.lastName} autoComplete="family-name" onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
+        </div>
+      </div>
+      <div>
+        <label htmlFor="email" className="field-label">Email address</label>
+        <input id="email" className="field bg-surface text-neutral-500" value={profile?.email || user?.email || ""} disabled />
+        <p className="mt-1 text-xs text-neutral-500">Contact us to change the email on your account.</p>
+      </div>
+      <button type="submit" disabled={saving} className="btn btn-dark">
+        {saving && <Spinner className="h-4 w-4 border-neutral-500 border-t-white" />} Save changes
+      </button>
+    </form>
+  );
+};
+
+/* ---------------- Password ---------------- */
+const SecurityTab = () => {
+  const [pwForm, setPwForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (pwForm.newPassword.length < 6) return setError("New password must be at least 6 characters.");
+    if (pwForm.newPassword !== pwForm.confirmPassword) return setError("Passwords do not match.");
+
+    setSaving(true);
     try {
       await api.put("/profile/change-password", {
         currentPassword: pwForm.currentPassword,
         newPassword: pwForm.newPassword,
       });
-
-      toast.success("Password changed successfully.");
+      toast.success("Password changed");
       setPwForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
     } catch (err) {
-      const data = err.response?.data;
-      setPwError(
-        data?.Message || data?.message || "Could not change your password."
-      );
+      setError(apiError(err, "Could not change your password."));
     } finally {
-      setPwSaving(false);
+      setSaving(false);
     }
   };
 
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
+  const field = (name, label, autoComplete) => (
+    <div>
+      <label htmlFor={name} className="field-label">{label}</label>
+      <input
+        id={name}
+        type="password"
+        required
+        autoComplete={autoComplete}
+        value={pwForm[name]}
+        onChange={(e) => setPwForm({ ...pwForm, [name]: e.target.value })}
+        className="field"
+      />
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] pb-20">
-      <Navbar />
+    <form onSubmit={submit} className="card max-w-xl space-y-5 p-5 sm:p-6">
+      {error && <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {field("currentPassword", "Current password", "current-password")}
+      {field("newPassword", "New password", "new-password")}
+      {field("confirmPassword", "Confirm new password", "new-password")}
+      <button type="submit" disabled={saving} className="btn btn-dark">
+        {saving && <Spinner className="h-4 w-4 border-neutral-500 border-t-white" />} Update password
+      </button>
+    </form>
+  );
+};
 
-      <div className="max-w-7xl mx-auto px-6 py-12 flex flex-col lg:flex-row gap-8">
-        
-        {/* LEFT: Premium Sidebar */}
-        <div className="w-full lg:w-80 flex-shrink-0">
-          <div className="bg-black rounded-[1.5rem] p-8 shadow-xl sticky top-24">
-            
-            <div className="flex items-center gap-4 mb-8 pb-8 border-b border-gray-800">
-              <div className="w-14 h-14 bg-yellow-400 rounded-full flex items-center justify-center text-black text-2xl font-bold shadow-[0_0_15px_rgba(250,204,21,0.3)]">
-                {(firstName || "U").charAt(0).toUpperCase()}
-              </div>
-              <div>
-                <p className="text-gray-400 text-sm font-medium">Welcome back,</p>
-                <p className="text-white font-bold text-lg tracking-wide truncate w-40">{firstName} {lastName}</p>
-              </div>
-            </div>
+/* ---------------- Page ---------------- */
+const Profile = () => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [profile, setProfile] = useState(null);
+  const [version, setVersion] = useState(0);
 
-            <div className="space-y-2">
-              <button className="w-full flex items-center justify-between bg-white/10 text-yellow-400 px-5 py-3.5 rounded-xl transition-colors font-semibold text-[15px]">
-                <div className="flex items-center gap-3">
-                  <RiUserSmileLine className="text-xl" />
-                  My Account
-                </div>
-              </button>
+  const hashTab = location.hash.slice(1);
+  const tab = TABS.some((t) => t.id === hashTab) ? hashTab : "orders";
 
-              <button 
-                onClick={() => navigate("/products")}
-                className="w-full flex items-center justify-between text-gray-400 hover:bg-white/5 hover:text-white px-5 py-3.5 rounded-xl transition-all font-medium text-[15px] group"
-              >
-                <div className="flex items-center gap-3">
-                  <RiShoppingBag3Line className="text-xl group-hover:scale-110 transition-transform" />
-                  Shop
-                </div>
-              </button>
+  useEffect(() => {
+    api
+      .get("/profile")
+      .then((res) => setProfile(res.data.data))
+      .catch((err) => console.error("Profile load failed", err));
+  }, [version]);
 
-              <button 
-                onClick={() => navigate("/addresses")}
-                className="w-full flex items-center justify-between text-gray-400 hover:bg-white/5 hover:text-white px-5 py-3.5 rounded-xl transition-all font-medium text-[15px] group"
-              >
-                <div className="flex items-center gap-3">
-                  <RiMapPinLine className="text-xl group-hover:scale-110 transition-transform" />
-                  Addresses
-                </div>
-              </button>
+  const firstName = profile?.firstName || user?.name || "";
+  const email = profile?.email || user?.email || "";
 
-              <button 
-                onClick={() => {
-                  logout();
-                  navigate("/");
-                }}
-                className="w-full flex items-center justify-between text-red-500 hover:bg-red-500/10 px-5 py-3.5 rounded-xl transition-all font-medium text-[15px] mt-4 group"
-              >
-                <div className="flex items-center gap-3">
-                  <RiLogoutCircleRLine className="text-xl group-hover:scale-110 transition-transform" />
-                  Logout
-                </div>
-              </button>
-            </div>
-          </div>
+  return (
+    <div className="container-x py-8 sm:py-10">
+      <div className="flex flex-wrap items-center gap-4 border-b border-neutral-200 pb-6">
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink font-display text-2xl font-bold uppercase text-brand">
+          {(firstName || email || "?").charAt(0)}
+        </span>
+        <div>
+          <h1 className="heading-display text-4xl">Hi, {firstName || "there"}</h1>
+          <p className="text-sm text-neutral-500">{email}</p>
         </div>
+      </div>
 
-        {/* RIGHT: Main Content Area */}
-        <div className="flex-1">
-          
-          {/* PROFILE CARD */}
-          <h2 className="text-2xl font-extrabold text-gray-900 mb-6">Personal Information</h2>
-          <div className="bg-white border border-gray-100 rounded-[1.5rem] shadow-sm p-8 mb-12 flex flex-col sm:flex-row gap-8">
-            <div className="flex-1 flex items-start gap-4">
-              <div className="p-3 bg-gray-50 rounded-xl text-gray-400">
-                <RiUser3Line className="text-2xl" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-400 mb-1">Full Name</p>
-                <p className="font-bold text-gray-900 text-lg">{firstName} {lastName}</p>
-              </div>
-            </div>
-            
-            <div className="hidden sm:block w-px bg-gray-100"></div>
-
-            <div className="flex-1 flex items-start gap-4">
-              <div className="p-3 bg-gray-50 rounded-xl text-gray-400">
-                <RiMailLine className="text-2xl" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-400 mb-1">Email Address</p>
-                <p className="font-bold text-gray-900 text-lg">{email}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* CHANGE PASSWORD */}
-          <h2 className="text-2xl font-extrabold text-gray-900 mb-6">Change Password</h2>
-          <form
-            onSubmit={handlePasswordChange}
-            className="bg-white border border-gray-100 rounded-[1.5rem] shadow-sm p-8 mb-12 space-y-4 max-w-md"
-          >
-            <input
-              type="password"
-              placeholder="Current password"
-              value={pwForm.currentPassword}
-              onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
-              required
-              className="w-full rounded-xl border-2 border-gray-200 px-4 py-2.5 text-sm focus:outline-none focus:border-yellow-400"
-            />
-            <input
-              type="password"
-              placeholder="New password"
-              value={pwForm.newPassword}
-              onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
-              required
-              className="w-full rounded-xl border-2 border-gray-200 px-4 py-2.5 text-sm focus:outline-none focus:border-yellow-400"
-            />
-            <input
-              type="password"
-              placeholder="Confirm new password"
-              value={pwForm.confirmPassword}
-              onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })}
-              required
-              className="w-full rounded-xl border-2 border-gray-200 px-4 py-2.5 text-sm focus:outline-none focus:border-yellow-400"
-            />
-
-            {pwError && <p className="text-sm text-red-600">{pwError}</p>}
-
-            <button
-              type="submit"
-              disabled={pwSaving}
-              className="bg-black text-yellow-400 font-bold px-6 py-2.5 rounded-xl hover:bg-gray-900 active:scale-95 transition-all disabled:opacity-60"
+      <div className="mt-6 grid gap-8 lg:grid-cols-[220px_1fr]">
+        <nav aria-label="Account" className="-mx-4 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:px-0">
+          {TABS.map(({ id, label, icon: Icon }) => (
+            <Link
+              key={id}
+              to={`/profile#${id}`}
+              replace
+              aria-current={tab === id ? "page" : undefined}
+              className={`flex shrink-0 items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
+                tab === id ? "bg-ink text-white" : "text-neutral-700 hover:bg-surface"
+              }`}
             >
-              {pwSaving ? "Saving..." : "Update Password"}
-            </button>
-          </form>
+              <Icon className="h-4 w-4" /> {label}
+            </Link>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              navigate("/");
+            }}
+            className="flex shrink-0 items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-neutral-700 hover:bg-surface hover:text-red-600 lg:mt-4 lg:border-t lg:border-neutral-200 lg:pt-4"
+          >
+            <FiLogOut className="h-4 w-4" /> Sign out
+          </button>
+        </nav>
 
-          {/* ORDERS SECTION */}
-          <div className="flex items-center gap-3 mb-6">
-            <RiFileList3Line className="text-2xl text-yellow-500" />
-            <h2 className="text-2xl font-extrabold text-gray-900">Order History</h2>
-          </div>
-
-          {loading ? (
-            <div className="bg-white border border-gray-100 rounded-[1.5rem] shadow-sm p-12 flex flex-col items-center justify-center">
-              <div className="w-10 h-10 border-4 border-gray-100 border-t-yellow-400 rounded-full animate-spin mb-4"></div>
-              <p className="text-gray-500 font-medium">Loading your orders...</p>
-            </div>
-          ) : orders.length === 0 ? (
-            <div className="bg-white border border-gray-100 rounded-[1.5rem] shadow-sm p-12 text-center">
-              <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                <RiShoppingBag3Line className="text-4xl text-gray-300" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">No orders yet</h3>
-              <p className="text-gray-500 mb-6 max-w-sm mx-auto">Looks like you haven't made your first purchase yet. Start exploring our supplements!</p>
-              <button 
-                onClick={() => navigate("/products")}
-                className="bg-black text-yellow-400 px-8 py-3 rounded-xl font-bold hover:bg-gray-900 active:scale-95 transition-all"
-              >
-                Start Shopping
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-5">
-              {orders.map((order) => (
-                <div
-                  key={order.id}
-                  onClick={() => navigate(`/orderdetails/${order.id}`)}
-                  className="group bg-white border border-gray-100 rounded-[1.25rem] p-6 shadow-sm hover:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.08)] hover:border-yellow-400 transition-all duration-300 cursor-pointer flex flex-col"
-                >
-                  <div className="flex items-start justify-between mb-4">
-                    <div>
-                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Order ID</p>
-                      <p className="font-extrabold text-gray-900 text-[15px]">#{order.id.slice(0, 8)}</p>
-                    </div>
-                    <span className="inline-flex items-center justify-center bg-black text-yellow-400 px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider shadow-sm">
-                      {order.status}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2 text-gray-500 text-sm font-medium mb-6">
-                    <RiTimeLine className="text-gray-400" />
-                    {new Date(order.createdAt).toLocaleDateString("en-US", {
-                      year: "numeric",
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit"
-                    })}
-                  </div>
-
-                  <div className="mt-auto pt-5 border-t border-gray-50 flex items-center justify-between">
-                    <div>
-                      <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Total Amount</p>
-                      <p className="font-black text-lg text-black">₹{order.totalPrice}</p>
-                    </div>
-                    
-                    <div className="w-10 h-10 bg-gray-50 group-hover:bg-yellow-400 rounded-full flex items-center justify-center transition-colors duration-300">
-                      <RiArrowRightSLine className="text-xl text-gray-400 group-hover:text-black transition-colors" />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <section id={tab} aria-label={TABS.find((t) => t.id === tab)?.label}>
+          <h2 className="mb-5 text-xl font-semibold">{TABS.find((t) => t.id === tab)?.label}</h2>
+          {tab === "orders" && <OrdersTab />}
+          {tab === "addresses" && <AddressesTab />}
+          {tab === "details" && (profile ? <DetailsTab key={version} profile={profile} onUpdated={() => setVersion((v) => v + 1)} /> : <PageLoader />)}
+          {tab === "security" && <SecurityTab />}
+        </section>
       </div>
     </div>
   );

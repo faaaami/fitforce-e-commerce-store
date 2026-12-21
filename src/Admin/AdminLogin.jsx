@@ -1,184 +1,73 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../Services/api";
+import { apiError } from "../utils/format";
+import { isAdminRole } from "./Context/AdminAuth";
+import { Spinner } from "../Components/ui";
 
 const AdminLogin = () => {
   const navigate = useNavigate();
-
-  const [form, setForm] = useState({
-    email: "",
-    password: "",
-  });
-
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
-  };
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
+    setError("");
     if (!form.email || !form.password) {
-      alert("Please enter email and password");
+      setError("Enter your email and password.");
       return;
     }
-
+    setLoading(true);
     try {
-      setLoading(true);
-
-      const response = await api.post("/auth/login", {
-        email: form.email,
-        password: form.password,
-      });
-
+      const response = await api.post("/auth/login", { email: form.email, password: form.password });
       const user = response.data.data;
-
-      if (
-        user.role !== "admin" &&
-        user.role !== "superadmin"
-      ) {
-        alert("Access denied");
+      if (!isAdminRole(user?.role)) {
+        setError("This account doesn't have admin access.");
         return;
       }
-
-      localStorage.setItem(
-        "adminToken",
-        user.accessToken
-      );
-
-      localStorage.setItem(
-        "adminUser",
-        JSON.stringify(user)
-      );
-
+      localStorage.setItem("adminToken", user.accessToken);
+      localStorage.setItem("adminUser", JSON.stringify(user));
       navigate("/admin/dashboard");
     } catch (err) {
-      console.log(err);
-
-      alert(
-        err?.response?.data?.message ||
-          "Invalid credentials"
-      );
+      setError(err?.response?.status === 401 ? "Incorrect email or password." : apiError(err, "Sign in failed."));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-black flex items-center justify-center px-4">
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden">
-
-        <div className="bg-black py-8 px-6 text-center">
-          <h1 className="text-4xl font-extrabold text-yellow-400">
-            FITFORCE
-          </h1>
-
-          <p className="text-gray-300 mt-2">
-            Admin Control Panel
-          </p>
+    <div className="flex min-h-screen items-center justify-center bg-ink px-4">
+      <div className="w-full max-w-sm">
+        <div className="mb-8 flex items-center justify-center gap-2">
+          <span className="flex h-9 w-9 items-center justify-center rounded bg-brand font-display text-2xl font-extrabold text-ink">F</span>
+          <span className="font-display text-3xl font-extrabold uppercase tracking-tight text-white">
+            Fit<span className="text-brand">Force</span>
+          </span>
         </div>
-
-        <div className="p-8">
-          <h2 className="text-2xl font-bold text-center mb-2">
-            Admin Login
-          </h2>
-
-          <p className="text-center text-gray-500 mb-8">
-            Sign in to access dashboard
-          </p>
-
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-5"
-          >
+        <form onSubmit={handleSubmit} className="rounded-lg bg-white p-6 sm:p-8">
+          <h1 className="text-xl font-semibold">Admin sign in</h1>
+          <p className="mt-1 text-sm text-neutral-500">For store staff only.</p>
+          {error && <p role="alert" className="mt-5 rounded-md bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>}
+          <div className="mt-5 space-y-4">
             <div>
-              <label className="block text-sm font-semibold mb-2">
-                Email Address
-              </label>
-
-              <input
-                type="email"
-                name="email"
-                value={form.email}
-                onChange={handleChange}
-                placeholder="admin@example.com"
-                className="
-                  w-full
-                  px-4
-                  py-3
-                  border
-                  border-gray-300
-                  rounded-xl
-                  focus:outline-none
-                  focus:ring-2
-                  focus:ring-yellow-400
-                "
-              />
+              <label htmlFor="email" className="field-label">Email</label>
+              <input id="email" name="email" type="email" autoComplete="username" value={form.email} onChange={handleChange} className="field" />
             </div>
-
             <div>
-              <label className="block text-sm font-semibold mb-2">
-                Password
-              </label>
-
-              <input
-                type="password"
-                name="password"
-                value={form.password}
-                onChange={handleChange}
-                placeholder="••••••••"
-                className="
-                  w-full
-                  px-4
-                  py-3
-                  border
-                  border-gray-300
-                  rounded-xl
-                  focus:outline-none
-                  focus:ring-2
-                  focus:ring-yellow-400
-                "
-              />
+              <label htmlFor="password" className="field-label">Password</label>
+              <input id="password" name="password" type="password" autoComplete="current-password" value={form.password} onChange={handleChange} className="field" />
             </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="
-                w-full
-                bg-black
-                text-yellow-400
-                py-3
-                rounded-xl
-                font-bold
-                hover:bg-yellow-400
-                hover:text-black
-                transition-all
-              "
-            >
-              {loading
-                ? "Signing In..."
-                : "Login"}
-            </button>
-          </form>
-
-          <button
-            onClick={() => navigate("/")}
-            className="
-              w-full
-              mt-5
-              text-gray-500
-              hover:text-black
-              transition
-            "
-          >
-            ← Back To Store
+          </div>
+          <button type="submit" disabled={loading} className="btn btn-primary btn-lg mt-6 w-full">
+            {loading && <Spinner className="h-4 w-4" />} Sign in
           </button>
-        </div>
+        </form>
+        <p className="mt-6 text-center text-sm">
+          <Link to="/" className="text-neutral-400 hover:text-white">← Back to store</Link>
+        </p>
       </div>
     </div>
   );

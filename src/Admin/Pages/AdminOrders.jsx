@@ -1,150 +1,175 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { toast } from "react-toastify";
+import { FiCheckCircle, FiClock, FiList, FiTruck, FiXCircle } from "react-icons/fi";
+
 import api from "../../Services/api";
-import { RiTruckLine, RiCheckboxCircleLine, RiCloseCircleLine, RiLoader4Line, RiFileList3Line } from "react-icons/ri";
+import { apiError, formatDate, formatPrice, shortId } from "../../utils/format";
+import { StatusBadge } from "../../Components/ui";
+import { AdminHeader, EmptyRow, Modal, Pager, Panel, SearchInput, StatTile, Table } from "../AdminUI";
+
+// Statuses the backend accepts for PUT /admin/orders/{id}/status.
+const STATUSES = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
+const FILTERS = ["All", "Pending", "Paid", "Processing", "Shipped", "Delivered", "Cancelled"];
+const PAGE_SIZE = 10;
+
+const StatusSelect = ({ order, onChange }) => (
+  <select
+    value={order.status}
+    onClick={(e) => e.stopPropagation()}
+    onChange={(e) => onChange(order.id, e.target.value)}
+    className="h-8 rounded-md border border-neutral-300 bg-white px-2 text-xs font-medium outline-none focus:border-ink"
+    aria-label={`Status of order ${shortId(order.id)}`}
+  >
+    {!STATUSES.includes(order.status) && <option value={order.status}>{order.status}</option>}
+    {STATUSES.map((s) => (
+      <option key={s} value={s}>{s}</option>
+    ))}
+  </select>
+);
 
 const AdminOrders = () => {
   const [orders, setOrders] = useState([]);
-  const [activeOrder, setActiveOrder] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 6;
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState("All");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [active, setActive] = useState(null);
 
   useEffect(() => {
-    fetchOrders();
+    api
+      .get("/admin/orders")
+      .then((res) => {
+        const data = res.data?.data || [];
+        setOrders(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => toast.error(apiError(err, "Couldn't load orders")))
+      .finally(() => setLoading(false));
   }, []);
 
-  const fetchOrders = async () => {
+  const count = (s) => orders.filter((o) => o.status === s).length;
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return [...orders]
+      .filter((o) => filter === "All" || o.status === filter)
+      .filter(
+        (o) =>
+          !q ||
+          String(o.id).toLowerCase().includes(q) ||
+          o.userSnapshot?.name?.toLowerCase().includes(q) ||
+          o.userSnapshot?.email?.toLowerCase().includes(q)
+      )
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  }, [orders, filter, search]);
+
+  const pageRows = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const updateStatus = async (orderId, status) => {
     try {
-      const res = await api.get("/admin/orders");
-      const data = res.data?.data || res.data || [];
-      setOrders(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.log("Error fetching orders:", error);
+      await api.put(`/admin/orders/${orderId}/status`, null, { params: { status } });
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+      setActive((a) => (a?.id === orderId ? { ...a, status } : a));
+      toast.success(`Order marked ${status}`);
+    } catch (err) {
+      toast.error(apiError(err, "Failed to update status"));
     }
   };
 
-  const stats = {
-    total: orders.length,
-    delivered: orders.filter(o => String(o.status).toLowerCase().includes("deliver")).length,
-    shipped: orders.filter(o => String(o.status).toLowerCase().includes("ship")).length,
-    cancelled: orders.filter(o => String(o.status).toLowerCase().includes("cancel")).length,
-    processing: orders.filter(o => ["placed", "processing"].includes(String(o.status).toLowerCase())).length,
-  };
-
-  // Sorting & Pagination Logic
-  const sortedOrders = [...orders].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-  const totalPages = Math.ceil(sortedOrders.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedOrders = sortedOrders.slice(startIndex, startIndex + itemsPerPage);
-
-  const goToNextPage = () => setCurrentPage((prev) => Math.min(prev + 1, totalPages));
-  const goToPrevPage = () => setCurrentPage((prev) => Math.max(prev - 1, 1));
-
-  const getStatusStyle = (status = "Placed") => {
-    const s = String(status).toLowerCase();
-    // Using your theme: Black, Yellow, White/Gray
-    if (s.includes("cancel")) return "bg-gray-100 text-black border-gray-300";
-    if (s.includes("deliver")) return "bg-black text-yellow-400 border-black";
-    if (s.includes("ship")) return "bg-gray-200 text-black border-gray-400";
-    return "bg-yellow-400 text-black border-yellow-500";
-  };
-
-  const updateStatus = async (orderId, newStatus) => {
-    try {
-      await api.put(`/admin/orders/${orderId}/status`, null, { params: { status: newStatus } });
-      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
-    } catch (error) {
-      alert("Failed to update status");
-    }
-  };
 
   return (
-    <div className="p-6 bg-[#F9FAFB] min-h-screen">
-      
-      {/* DASHBOARD STATS - Premium Theme */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
-        {[
-          { label: "Total", count: stats.total, icon: <RiFileList3Line /> },
-          { label: "Processing", count: stats.processing, icon: <RiLoader4Line /> },
-          { label: "Shipped", count: stats.shipped, icon: <RiTruckLine /> },
-          { label: "Delivered", count: stats.delivered, icon: <RiCheckboxCircleLine /> },
-          { label: "Cancelled", count: stats.cancelled, icon: <RiCloseCircleLine /> },
-        ].map((item, idx) => (
-          <div key={idx} className="bg-black text-yellow-400 p-5 rounded-2xl shadow-xl flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{item.label}</p>
-              <h3 className="text-2xl font-black mt-1">{item.count}</h3>
-            </div>
-            <div className="text-2xl opacity-50">{item.icon}</div>
-          </div>
-        ))}
+    <>
+      <AdminHeader title="Orders" subtitle="Update fulfilment status and review order contents" />
+
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <StatTile label="All orders" value={orders.length} icon={FiList} accent />
+        <StatTile label="To fulfil" value={count("Pending") + count("Paid") + count("Processing")} icon={FiClock} />
+        <StatTile label="Shipped" value={count("Shipped")} icon={FiTruck} />
+        <StatTile label="Delivered" value={count("Delivered")} icon={FiCheckCircle} />
+        <StatTile label="Cancelled" value={count("Cancelled")} icon={FiXCircle} />
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="p-6 border-b border-gray-50">
-          <h1 className="text-xl font-extrabold text-black uppercase tracking-tight">Manage Orders</h1>
+      <Panel>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 p-4">
+          <div className="flex flex-wrap gap-1.5">
+            {FILTERS.map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => {
+                  setFilter(f);
+                  setPage(1);
+                }}
+                className={`h-8 rounded-full px-3 text-xs font-semibold ${filter === f ? "bg-ink text-white" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"}`}
+              >
+                {f} {f !== "All" && <span className="opacity-60">{count(f)}</span>}
+              </button>
+            ))}
+          </div>
+          <SearchInput
+            value={search}
+            onChange={(v) => {
+              setSearch(v);
+              setPage(1);
+            }}
+            placeholder="Search order, customer or email"
+          />
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-gray-100 text-gray-500 text-[10px] uppercase tracking-widest">
-              <tr>
-                <th className="p-4">Order ID</th>
-                <th className="p-4">Customer</th>
-                <th className="p-4">Items</th>
-                <th className="p-4">Total</th>
-                <th className="p-4 text-right">Status</th>
+        <Table head={["Order", "Customer", "Date", "Items", { label: "Total", align: "right" }, "Status"]}>
+          {loading ? (
+            <EmptyRow colSpan={6}>Loading orders…</EmptyRow>
+          ) : pageRows.length === 0 ? (
+            <EmptyRow colSpan={6}>No orders match.</EmptyRow>
+          ) : (
+            pageRows.map((o) => (
+              <tr key={o.id} onClick={() => setActive(o)} className="cursor-pointer hover:bg-neutral-50">
+                <td className="px-4 py-3 font-semibold">#{shortId(o.id)}</td>
+                <td className="px-4 py-3">
+                  <p className="font-medium">{o.userSnapshot?.name || "Customer"}</p>
+                  <p className="text-xs text-neutral-500">{o.userSnapshot?.email}</p>
+                </td>
+                <td className="px-4 py-3 text-neutral-600">{formatDate(o.createdAt)}</td>
+                <td className="px-4 py-3 text-neutral-600">{o.items?.reduce((s, i) => s + i.quantity, 0) || 0}</td>
+                <td className="px-4 py-3 text-right font-semibold">{formatPrice(o.total)}</td>
+                <td className="px-4 py-3"><StatusSelect order={o} onChange={updateStatus} /></td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {paginatedOrders.map((order) => (
-                <tr key={order.id} className="hover:bg-yellow-50/50 transition-colors cursor-pointer" onClick={() => setActiveOrder(order)}>
-                  <td className="p-4 font-bold text-black">#{String(order.id).slice(-6)}</td>
-                  <td className="p-4 text-sm font-medium">{order.userSnapshot?.name || "Customer"}</td>
-                  <td className="p-4 text-sm text-gray-500">{order.items?.length || 0}</td>
-                  <td className="p-4 font-black">₹{order.totalPrice || 0}</td>
-                  <td className="p-4 text-right">
-                    <select
-                      value={order.status || "Placed"}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={(e) => updateStatus(order.id, e.target.value)}
-                      className={`text-[10px] font-bold px-3 py-1.5 rounded-lg border cursor-pointer outline-none ${getStatusStyle(order.status)}`}
-                    >
-                      {["Placed", "Processing", "Shipped", "Delivered", "Cancelled"].map(s => <option key={s}>{s}</option>)}
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            ))
+          )}
+        </Table>
+        <Pager page={page} total={visible.length} pageSize={PAGE_SIZE} onPage={setPage} />
+      </Panel>
 
-      {/* Pagination Controls */}
-      {sortedOrders.length > 0 && (
-        <div className="flex justify-between items-center mt-6 px-4">
-          <p className="text-sm text-gray-500">
-            Showing <span className="font-bold text-gray-900">{startIndex + 1}</span> to <span className="font-bold text-gray-900">{Math.min(startIndex + itemsPerPage, sortedOrders.length)}</span> of <span className="font-bold text-gray-900">{sortedOrders.length}</span> entries
-          </p>
-          
-          <div className="flex gap-2">
-            <button
-              onClick={goToPrevPage}
-              disabled={currentPage === 1}
-              className="px-4 py-2 border border-gray-200 bg-white rounded-xl text-sm font-bold text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition"
-            >
-              Previous
-            </button>
-            <button
-              onClick={goToNextPage}
-              disabled={currentPage === totalPages || totalPages === 0}
-              className="px-4 py-2 border border-gray-200 bg-white rounded-xl text-sm font-bold text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition"
-            >
-              Next
-            </button>
+      {active && (
+        <Modal title={`Order #${shortId(active.id)}`} onClose={() => setActive(null)}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-medium">{active.userSnapshot?.name}</p>
+              <p className="text-sm text-neutral-500">{active.userSnapshot?.email}</p>
+              <p className="mt-1 text-xs text-neutral-500">Placed {formatDate(active.createdAt, true)}</p>
+            </div>
+            <StatusBadge status={active.status} />
           </div>
-        </div>
+          <ul className="mt-5 divide-y divide-neutral-100 rounded-md border border-neutral-200">
+            {(active.items || []).map((i, idx) => (
+              <li key={idx} className="flex items-center gap-3 p-3 text-sm">
+                <span className="h-12 w-12 shrink-0 rounded bg-neutral-100">
+                  {i.image && <img src={i.image} alt="" className="h-full w-full object-contain p-1 mix-blend-multiply" />}
+                </span>
+                <span className="flex-1">{i.name}</span>
+                <span className="text-neutral-500">× {i.quantity}</span>
+                <span className="w-20 text-right font-medium">{formatPrice(i.price * i.quantity)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex items-center justify-between">
+            <label className="flex items-center gap-2 text-sm">
+              Status <StatusSelect order={active} onChange={updateStatus} />
+            </label>
+            <p className="text-lg font-bold">{formatPrice(active.total)}</p>
+          </div>
+        </Modal>
       )}
-    </div>
+    </>
   );
 };
 

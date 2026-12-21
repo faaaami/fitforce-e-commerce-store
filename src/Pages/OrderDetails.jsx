@@ -1,219 +1,167 @@
-import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import Navbar from "../Components/Navbar";
-import api from "../Services/api";
+import React, { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { 
-  RiArrowLeftLine, 
-  RiShoppingBag3Line, 
-  RiCalendarEventLine, 
-  RiBankCardLine,
-  RiCloseCircleLine,
-  RiCheckboxCircleLine,
-  RiTimeLine,
-  RiErrorWarningLine
-} from "react-icons/ri";
+import { FiArrowLeft, FiPackage } from "react-icons/fi";
+
+import api from "../Services/api";
+import { useCatalog } from "../hooks/useCatalog";
+import { apiError, formatDate, formatPrice, shortId } from "../utils/format";
+import { EmptyState, PageLoader, Spinner, StatusBadge } from "../Components/ui";
+
+const MaybeLink = ({ to, className, children }) =>
+  to ? <Link to={to} className={className}>{children}</Link> : <span className={className}>{children}</span>;
+
+const STEPS = ["Placed", "Confirmed", "Shipped", "Delivered"];
+const stepIndex = (status) =>
+  ({ pending: 0, paid: 1, processing: 1, confirmed: 1, shipped: 2, delivered: 3 })[String(status).toLowerCase()] ?? 0;
+
+const Progress = ({ status }) => {
+  const current = stepIndex(status);
+  return (
+    <ol className="grid grid-cols-4">
+      {STEPS.map((label, i) => (
+        <li key={label} className="relative flex flex-col items-center text-center">
+          {i > 0 && <span className={`absolute right-1/2 top-3 h-0.5 w-full ${i <= current ? "bg-ink" : "bg-neutral-200"}`} />}
+          <span className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${i <= current ? "bg-ink text-brand" : "bg-neutral-200 text-neutral-500"}`}>
+            {i + 1}
+          </span>
+          <span className={`mt-2 text-xs font-medium ${i <= current ? "text-ink" : "text-neutral-500"}`}>{label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+};
 
 const OrderDetails = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
-
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [cancelling, setCancelling] = useState(false);
+  const { products } = useCatalog();
 
-  useEffect(() => {
-    loadOrder();
-  }, [id]);
+  const EMPTY_GUID = "00000000-0000-0000-0000-000000000000";
+  const findProduct = (item) =>
+    (item.productId && item.productId !== EMPTY_GUID && products.find((p) => p.id === item.productId)) ||
+    products.find((p) => p.name === item.productName);
 
-  const loadOrder = async () => {
+  const loadOrder = useCallback(async () => {
     try {
       const res = await api.get(`/order/${id}`);
       setOrder(res.data.data);
     } catch (err) {
-      console.log(err);
-      toast.error("Failed to load order");
+      toast.error(apiError(err, "Failed to load order"));
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
+
+  useEffect(() => {
+    loadOrder();
+  }, [loadOrder]);
 
   const handleCancel = async () => {
+    if (!window.confirm("Cancel this order? This can't be undone.")) return;
+    setCancelling(true);
     try {
       await api.post(`/order/${id}/cancel`);
-      toast.success("Order cancelled successfully");
-      loadOrder();
+      toast.success("Order cancelled");
+      await loadOrder();
     } catch (err) {
-      console.log(err);
-      toast.error(err?.response?.data?.message || "Failed to cancel order");
+      toast.error(apiError(err, "Failed to cancel order"));
+    } finally {
+      setCancelling(false);
     }
   };
 
-  // Helper for status badge styling
-  const getStatusDisplay = (status) => {
-    if (status === "Cancelled") {
-      return {
-        color: "bg-red-50 text-red-600 border-red-200",
-        icon: <RiCloseCircleLine className="text-lg" />
-      };
-    }
-    if (status === "Delivered") {
-      return {
-        color: "bg-green-50 text-green-600 border-green-200",
-        icon: <RiCheckboxCircleLine className="text-lg" />
-      };
-    }
-    return {
-      color: "bg-yellow-50 text-yellow-700 border-yellow-200",
-      icon: <RiTimeLine className="text-lg" />
-    };
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#F9FAFB]">
-        <Navbar />
-        <div className="flex flex-col items-center justify-center h-[calc(100vh-80px)]">
-          <div className="w-12 h-12 border-4 border-gray-200 border-t-yellow-400 rounded-full animate-spin mb-4"></div>
-          <p className="text-gray-500 font-medium">Loading Order Details...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <PageLoader label="Loading order…" />;
 
   if (!order) {
     return (
-      <div className="min-h-screen bg-[#F9FAFB]">
-        <Navbar />
-        <div className="flex flex-col items-center justify-center h-[calc(100vh-80px)]">
-          <div className="bg-white p-10 rounded-[1.5rem] shadow-sm border border-gray-100 text-center max-w-md w-full mx-4">
-            <RiErrorWarningLine className="text-5xl text-gray-400 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Order Not Found</h2>
-            <p className="text-gray-500 mb-8">We couldn't find the details for this order.</p>
-            <button
-              onClick={() => navigate("/profile")}
-              className="w-full bg-black text-yellow-400 font-bold py-3.5 rounded-xl hover:bg-gray-900 transition-colors"
-            >
-              Back to Profile
-            </button>
-          </div>
-        </div>
+      <div className="container-x py-16">
+        <EmptyState
+          icon={FiPackage}
+          title="Order not found"
+          text="We couldn't find this order in your account."
+          action={<Link to="/profile#orders" className="btn btn-dark">Back to my orders</Link>}
+        />
       </div>
     );
   }
 
-  const statusStyle = getStatusDisplay(order.status);
+  const cancelled = order.status === "Cancelled";
+  const itemsTotal = order.items.reduce((s, i) => s + i.price * i.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] pb-24">
-      <Navbar />
+    <div className="container-x max-w-4xl py-8 sm:py-10">
+      <Link to="/profile#orders" className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-ink">
+        <FiArrowLeft className="h-4 w-4" /> My orders
+      </Link>
 
-      <div className="max-w-4xl mx-auto px-6 py-10">
-        
-        {/* Navigation & Header */}
-        <button 
-          onClick={() => navigate("/profile")}
-          className="flex items-center gap-2 text-gray-500 hover:text-black font-medium transition-colors mb-8 group"
-        >
-          <div className="p-2 bg-white rounded-lg shadow-sm border border-gray-200 group-hover:border-gray-300 transition-all">
-            <RiArrowLeftLine className="text-lg" />
-          </div>
-          Back to Profile
-        </button>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-3xl font-extrabold text-gray-900">
-              Order Details
-            </h1>
-            <p className="text-gray-500 mt-1 font-medium">
-              ID: #{order.id.slice(0, 8)}
-            </p>
-          </div>
-          
-          <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-bold uppercase tracking-wide shadow-sm w-max ${statusStyle.color}`}>
-            {statusStyle.icon}
-            {order.status}
-          </div>
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="heading-display text-4xl">Order #{shortId(order.id)}</h1>
+          <p className="mt-1 text-sm text-neutral-500">Placed on {formatDate(order.createdAt, true)}</p>
         </div>
+        <StatusBadge status={order.status} />
+      </div>
 
-        {/* Info Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex items-start gap-4">
-            <div className="p-3 bg-gray-50 rounded-xl text-gray-400">
-              <RiCalendarEventLine className="text-2xl" />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-1">Order Date</p>
-              <p className="font-bold text-gray-900 text-lg">
-                {new Date(order.createdAt).toLocaleDateString("en-US", {
-                  year: "numeric", month: "long", day: "numeric"
-                })}
-              </p>
-              <p className="text-gray-500 text-sm mt-0.5">
-                {new Date(order.createdAt).toLocaleTimeString("en-US", {
-                  hour: "2-digit", minute: "2-digit"
-                })}
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex items-start gap-4">
-            <div className="p-3 bg-yellow-400/10 rounded-xl text-yellow-500">
-              <RiBankCardLine className="text-2xl" />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-1">Total Amount</p>
-              <p className="font-black text-black text-2xl tracking-tight">
-                ₹{order.totalPrice}
-              </p>
-              <p className="text-gray-500 text-sm mt-0.5">Paid securely</p>
-            </div>
-          </div>
+      {!cancelled && (
+        <div className="card mt-6 p-5 sm:p-6">
+          <Progress status={order.status} />
         </div>
+      )}
 
-        {/* Items List */}
-        <div className="bg-white rounded-[1.5rem] shadow-sm border border-gray-100 overflow-hidden mb-8">
-          <div className="p-6 border-b border-gray-50 flex items-center gap-3 bg-gray-50/50">
-            <RiShoppingBag3Line className="text-xl text-gray-400" />
-            <h2 className="text-lg font-extrabold text-gray-900">Order Items</h2>
-          </div>
-          
-          <div className="p-2 sm:p-4">
-            {order.items.map((item, index) => (
-              <div
-                key={index}
-                className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl hover:bg-gray-50 transition-colors gap-4"
-              >
-                <div>
-                  <p className="font-bold text-gray-900 text-[15px] mb-1">
-                    {item.productName}
-                  </p>
-                  <p className="text-sm text-gray-500 font-medium">
-                    Qty: {item.quantity}
+      <div className="card mt-6">
+        <h2 className="border-b border-neutral-200 px-5 py-4 text-base font-semibold sm:px-6">
+          Items ({order.items.length})
+        </h2>
+        <ul className="divide-y divide-neutral-200">
+          {order.items.map((item, i) => {
+            // The order API doesn't return product ids or images, so match the catalogue by name.
+            const product = findProduct(item);
+            const image = item.imageUrl || product?.imageUrl;
+            const href = product ? `/products/${product.id}` : null;
+            return (
+              <li key={`${item.productName}-${i}`} className="flex items-center gap-4 px-5 py-4 sm:px-6">
+                <MaybeLink to={href} className="h-16 w-16 shrink-0 rounded-md bg-surface">
+                  {image && <img src={image} alt="" className="h-full w-full object-contain p-1.5 mix-blend-multiply" />}
+                </MaybeLink>
+                <div className="min-w-0 flex-1">
+                  <MaybeLink to={href} className={`line-clamp-2 text-sm font-medium ${href ? "hover:underline" : ""}`}>{item.productName}</MaybeLink>
+                  <p className="mt-0.5 text-sm text-neutral-500">
+                    Qty {item.quantity} × {formatPrice(item.price)}
                   </p>
                 </div>
-
-                <div className="font-black text-lg text-black bg-gray-100/50 px-4 py-2 rounded-lg text-center w-max">
-                  ₹{item.price}
-                </div>
-              </div>
-            ))}
+                <p className="text-sm font-semibold">{formatPrice(item.price * item.quantity)}</p>
+              </li>
+            );
+          })}
+        </ul>
+        <dl className="space-y-2 border-t border-neutral-200 px-5 py-4 text-sm sm:px-6">
+          <div className="flex justify-between">
+            <dt className="text-neutral-600">Items</dt>
+            <dd>{formatPrice(itemsTotal)}</dd>
           </div>
-        </div>
+          <div className="flex justify-between">
+            <dt className="text-neutral-600">Delivery</dt>
+            <dd className="text-emerald-700">Free</dd>
+          </div>
+          <div className="flex justify-between pt-1 text-base font-semibold">
+            <dt>Order total</dt>
+            <dd>{formatPrice(order.totalPrice)}</dd>
+          </div>
+        </dl>
+      </div>
 
-        {/* Actions */}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+        <p className="text-sm text-neutral-600">
+          Questions about this order? <Link to="/contact" className="link">Contact us</Link>
+        </p>
         {order.status === "Pending" && (
-          <div className="flex justify-end">
-            <button
-              onClick={handleCancel}
-              className="flex items-center gap-2 bg-white text-red-600 border border-red-200 px-6 py-3.5 rounded-xl font-bold hover:bg-red-50 hover:border-red-300 active:scale-95 transition-all shadow-sm"
-            >
-              <RiCloseCircleLine className="text-xl" />
-              Cancel Order
-            </button>
-          </div>
+          <button type="button" onClick={handleCancel} disabled={cancelling} className="btn btn-danger">
+            {cancelling && <Spinner className="h-4 w-4" />} Cancel order
+          </button>
         )}
-
       </div>
     </div>
   );

@@ -1,16 +1,10 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../Contexts/AuthContext";
 
+/** Login and signup pages: signed-in users go back to the store. */
 const PublicRoute = ({ children }) => {
-  const { user, loading } = useAuth();
-
-  if (loading) return null;
-
-  // ❌ if already logged in → block login/signup pages
-  if (user) {
-    return <Navigate to="/" replace />;
-  }
-
+  const { user } = useAuth();
+  if (user) return <Navigate to="/" replace />;
   return children;
 };
 

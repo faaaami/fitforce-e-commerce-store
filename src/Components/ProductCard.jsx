@@ -1,156 +1,136 @@
-import React from "react";
-import { 
-  RiHeartFill, 
-  RiHeartLine, 
-  RiShoppingCartLine, 
-  RiFlashlightFill 
-} from "react-icons/ri";
-import { useNavigate } from "react-router-dom";
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
+import { FiCheck, FiHeart, FiShoppingBag } from "react-icons/fi";
+
 import { useCart } from "../Contexts/CartContext";
 import { useWishlist } from "../Contexts/WishlistContext";
+import { useAuthGate } from "../hooks/useAuthGate";
+import { apiError, formatPrice, stockInfo } from "../utils/format";
+import { Spinner } from "./ui";
 
-const ProductCard = ({ product }) => {
-  const { addToCart } = useCart();
-  const { wishlist, toggleWishlist } = useWishlist();
-  const navigate = useNavigate();
+/** Wishlist heart used on cards and the product page. */
+export const WishlistButton = ({ product, className = "" }) => {
+  const { isWishlisted, toggleWishlist } = useWishlist();
+  const requireAuth = useAuthGate();
+  const [busy, setBusy] = useState(false);
+  const saved = isWishlisted(product.id);
 
-  if (!product) return null;
-
-  const liked = wishlist.some((item) => item.id === product.id);
-
-  const handleAddToCart = (e) => {
+  const toggle = async (e) => {
+    e.preventDefault();
     e.stopPropagation();
-    addToCart(product);
-    toast.success("Added to cart 🛒", {
-      autoClose: 2000,
-    });
-  };
-
-  const handleBuyNow = (e) => {
-    e.stopPropagation();
-    navigate("/addresses", {
-      state: {
-        productId: product.id,
-        quantity: 1,
-      },
-    });
-  };
-
-  const handleWishlist = async (e) => {
-    e.stopPropagation();
+    if (!requireAuth("Sign in to save items to your wishlist")) return;
+    setBusy(true);
     try {
       const added = await toggleWishlist(product);
-      if (added) {
-        toast.success("Added to wishlist ❤️");
-      } else {
-        toast.info("Removed from wishlist");
-      }
+      toast.success(added ? "Saved to wishlist" : "Removed from wishlist");
     } catch (err) {
-      console.log(err);
-      toast.error("Wishlist operation failed");
+      toast.error(apiError(err, "Couldn't update your wishlist"));
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
-    <div
-      onClick={() => navigate(`/products/${product.id}`)}
-      className="
-        group 
-        bg-white 
-        rounded-[1.25rem] 
-        p-3
-        border border-gray-100/80
-        hover:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.08)]
-        transition-all duration-300 
-        cursor-pointer 
-        flex flex-col h-full
-      "
+    <button
+      type="button"
+      onClick={toggle}
+      disabled={busy}
+      aria-pressed={saved}
+      aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+      className={`flex items-center justify-center rounded-full bg-white text-ink shadow-sm ring-1 ring-neutral-200 transition hover:ring-ink disabled:opacity-60 ${className}`}
     >
-      {/* Image Container with Inner Styling */}
-      <div className="relative w-full h-[260px] bg-white rounded-xl flex items-center justify-center overflow-hidden mb-4">
-        
-        {/* Floating Wishlist Button */}
-        <button
-          onClick={handleWishlist}
-          className="
-            absolute top-3 right-3 z-10 
-            w-9 h-9 
-            flex items-center justify-center 
-            rounded-full bg-white shadow-sm border border-gray-300 
-            hover:scale-110 active:scale-95 
-            transition-all duration-200
-          "
-        >
-          {liked ? (
-            <RiHeartFill className="text-red-500 text-[18px]" />
-          ) : (
-            <RiHeartLine className="text-gray-400 hover:text-black text-[18px] transition-colors" />
-          )}
-        </button>
+      <FiHeart className={`h-[18px] w-[18px] ${saved ? "fill-red-500 text-red-500" : ""}`} />
+    </button>
+  );
+};
 
-        <img
-          src={product.imageUrl}
-          alt={product.name}
-          className="
-            w-[75%] h-[75%] 
-            object-contain 
-            group-hover:scale-110 
-            transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]
-          "
-        />
-      </div>
+const ProductCard = ({ product }) => {
+  const { addToCart, isInCart } = useCart();
+  const requireAuth = useAuthGate();
+  const [adding, setAdding] = useState(false);
+  const stock = stockInfo(product.stock);
+  const available = stock ? stock.available : true;
+  const inCart = isInCart(product.id);
 
-      {/* Product Information */}
-      <div className="flex flex-col flex-grow px-1.5">
-        <h3 className="font-bold text-[15px] text-gray-900 leading-tight">
-          {product.name}
+  const handleAdd = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!requireAuth("Sign in to add items to your cart")) return;
+    setAdding(true);
+    try {
+      await addToCart(product);
+      toast.success(`Added to cart: ${product.name}`);
+    } catch (err) {
+      toast.error(apiError(err, "Couldn't add to cart"));
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  return (
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white transition-shadow hover:shadow-[0_8px_30px_-12px_rgba(0,0,0,0.25)]">
+      <Link to={`/products/${product.id}`} className="relative block aspect-square overflow-hidden bg-surface">
+        {product.imageUrl ? (
+          <img
+            src={product.imageUrl}
+            alt={product.name}
+            loading="lazy"
+            className="h-full w-full object-contain p-5 mix-blend-multiply transition-transform duration-300 group-hover:scale-[1.04]"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-neutral-400">No image</div>
+        )}
+
+        <div className="absolute left-3 top-3 flex flex-col gap-1.5">
+          {product.isFeatured && <span className="badge bg-ink text-brand">Bestseller</span>}
+          {stock && !stock.available && <span className="badge bg-white text-red-600 ring-1 ring-red-200">Sold out</span>}
+        </div>
+      </Link>
+
+      <WishlistButton product={product} className="absolute right-3 top-3 h-9 w-9" />
+
+      <div className="flex flex-1 flex-col p-4">
+        {product.categoryName && (
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-500">{product.categoryName}</p>
+        )}
+        <h3 className="mt-1 text-sm font-medium leading-snug text-ink">
+          <Link to={`/products/${product.id}`} className="line-clamp-2 hover:underline">
+            {product.name}
+          </Link>
         </h3>
-        
-        <p className="text-[13px] text-gray-400 line-clamp-2 mt-1.5 leading-[1.6]">
-          {product.description}
-        </p>
 
-        <div className="mt-3 mb-4">
-          <span className="font-extrabold text-[20px] text-black tracking-tight">
-            ₹{product.price}
-          </span>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex gap-2 mt-auto pt-1">
-          <button
-            onClick={handleAddToCart}
-            className="
-              flex-1 flex items-center justify-center gap-1.5 
-              bg-black text-yellow-400 
-              py-2.5 rounded-xl 
-              font-bold text-[13px] tracking-wide uppercase
-              hover:bg-gray-900 active:scale-95 
-              transition-all duration-200 
-            "
-          >
-            <RiShoppingCartLine className="text-[16px] mb-0.5" />
-            Add
-          </button>
+        <div className="mt-auto pt-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-lg font-bold text-ink">{formatPrice(product.price)}</p>
+            {stock && stock.available && stock.label !== "In stock" && (
+              <p className={`text-xs font-medium ${stock.tone}`}>{stock.label}</p>
+            )}
+          </div>
 
           <button
-            onClick={handleBuyNow}
-            className="
-              flex-1 flex items-center justify-center gap-1.5 
-              bg-yellow-400 text-black 
-              py-2.5 rounded-xl 
-              font-bold text-[13px] tracking-wide uppercase
-              hover:bg-[#FACC15] active:scale-95 
-              transition-all duration-200 
-            "
+            type="button"
+            onClick={handleAdd}
+            disabled={!available || adding}
+            className={`btn btn-sm mt-3 w-full ${inCart ? "btn-outline" : "btn-dark"}`}
           >
-            <RiFlashlightFill className="text-[16px] mb-0.5" />
-            Buy Now
+            {adding ? (
+              <Spinner className="h-4 w-4 border-neutral-500 border-t-white" />
+            ) : !available ? (
+              "Out of stock"
+            ) : inCart ? (
+              <>
+                <FiCheck className="h-4 w-4" /> In cart · Add more
+              </>
+            ) : (
+              <>
+                <FiShoppingBag className="h-4 w-4" /> Add to cart
+              </>
+            )}
           </button>
         </div>
       </div>
-    </div>
+    </article>
   );
 };
 

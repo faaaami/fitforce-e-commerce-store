@@ -1,158 +1,114 @@
 import React, { useState } from "react";
-import { FaPhoneAlt, FaEnvelope, FaMapMarkerAlt } from "react-icons/fa";
-import { AiOutlineSend } from "react-icons/ai";
-import Navbar from "../Components/Navbar";
+import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
+import { FiMail, FiMapPin, FiPhone } from "react-icons/fi";
+
 import api from "../Services/api";
+import { apiError } from "../utils/format";
+import { Breadcrumbs, Spinner } from "../Components/ui";
+
+const EMPTY = { name: "", email: "", subject: "", message: "" };
+
+const FAQ = [
+  ["How do I track my order?", "Sign in and open My account → Orders. Each order shows its current status."],
+  ["Can I cancel an order?", "Yes. Orders that are still pending can be cancelled from the order page in your account."],
+  ["Which payment methods do you accept?", "UPI, debit and credit cards, net banking and wallets through Razorpay, plus cash on delivery."],
+  ["Do you charge for delivery?", "No. Delivery is free on every order."],
+];
 
 const Contact = () => {
-  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState(EMPTY);
+  const [sending, setSending] = useState(false);
 
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    subject: "",
-    message: "",
-  });
+  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-
+    setSending(true);
     try {
-      setLoading(true);
-
-      const response = await api.post("/contact", {
-        name: formData.name,
-        email: formData.email,
-        subject: formData.subject,
-        message: formData.message,
-      });
-
-      if (response.data.success) {
-        alert("Message sent successfully!");
-
-        setFormData({
-          name: "",
-          email: "",
-          subject: "",
-          message: "",
-        });
+      const res = await api.post("/contact", form);
+      if (res.data.success) {
+        toast.success("Message sent. We'll get back to you soon.");
+        setForm(EMPTY);
+      } else {
+        toast.error(res.data.message || "Failed to send message");
       }
-    } catch (error) {
-      console.log(error);
-
-      alert(
-        error.response?.data?.message ||
-        "Failed to send message"
-      );
+    } catch (err) {
+      toast.error(apiError(err, "Failed to send message"));
     } finally {
-      setLoading(false);
+      setSending(false);
     }
   };
 
   return (
-    <>
-      <Navbar />
+    <div className="container-x py-8 sm:py-10">
+      <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Help & contact" }]} />
+      <h1 className="heading-display mt-4 text-4xl sm:text-5xl">Help & contact</h1>
+      <p className="mt-2 max-w-xl text-neutral-600">
+        Questions about an order, a product or what to buy? Send us a message and our team will reply by email.
+      </p>
 
-      <div className="min-h-screen bg-black flex flex-col items-center px-4 sm:px-6 py-16">
-        <h1 className="text-3xl sm:text-4xl font-bold mb-9 mt-7 text-center text-white">
-          Contact <span className="text-yellow-400">Us</span>
-        </h1>
-
-        <div className="max-w-6xl w-full grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-10">
-
-          <form
-            onSubmit={handleSubmit}
-            className="bg-white p-8 rounded-xl shadow-lg flex flex-col gap-6"
-          >
-            <input
-              type="text"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              placeholder="Your Name"
-              required
-              className="border border-gray-300 rounded-lg px-4 py-2 text-black"
-            />
-
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              placeholder="Your Email"
-              required
-              className="border border-gray-300 rounded-lg px-4 py-2 text-black"
-            />
-
-            <input
-              type="text"
-              name="subject"
-              value={formData.subject}
-              onChange={handleChange}
-              placeholder="Subject"
-              required
-              className="border border-gray-300 rounded-lg px-4 py-2 text-black"
-            />
-
-            <textarea
-              name="message"
-              value={formData.message}
-              onChange={handleChange}
-              placeholder="Your Message"
-              rows="5"
-              required
-              className="border border-gray-300 rounded-lg px-4 py-2 text-black"
-            />
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="bg-yellow-400 text-black flex items-center justify-center gap-2 font-bold py-3 rounded-lg hover:bg-black hover:text-yellow-400 transition"
-            >
-              <AiOutlineSend />
-
-              {loading
-                ? "Sending..."
-                : "Send Message"}
-            </button>
-          </form>
-
-          {/* Contact Info */}
-          <div className="bg-white p-8 rounded-xl shadow-lg flex flex-col gap-6">
-            <h2 className="text-2xl font-semibold">
-              Get in Touch
-            </h2>
-
-            <p className="text-gray-600">
-              We'd love to hear from you!
-            </p>
-
-            <div className="flex items-center gap-3 text-gray-700">
-              <FaMapMarkerAlt className="text-yellow-400" />
-              <span>Calicut, Kerala</span>
-            </div>
-
-            <div className="flex items-center gap-3 text-gray-700">
-              <FaPhoneAlt className="text-yellow-400" />
-              <span>9539159429</span>
-            </div>
-
-            <div className="flex items-center gap-3 text-gray-700">
-              <FaEnvelope className="text-yellow-400" />
-              <span>fitforcecompany@gmail.com</span>
-            </div>
+      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px]">
+        <form onSubmit={submit} className="card grid gap-5 p-5 sm:grid-cols-2 sm:p-8">
+          <div>
+            <label htmlFor="name" className="field-label">Your name</label>
+            <input id="name" name="name" required value={form.name} onChange={change} autoComplete="name" className="field" />
           </div>
+          <div>
+            <label htmlFor="email" className="field-label">Email address</label>
+            <input id="email" name="email" type="email" required value={form.email} onChange={change} autoComplete="email" className="field" />
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="subject" className="field-label">Subject</label>
+            <input id="subject" name="subject" required value={form.subject} onChange={change} placeholder="e.g. Order #1A2B3C4D" className="field" />
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="message" className="field-label">Message</label>
+            <textarea id="message" name="message" required rows={6} value={form.message} onChange={change} className="field" />
+          </div>
+          <div className="sm:col-span-2">
+            <button type="submit" disabled={sending} className="btn btn-dark btn-lg">
+              {sending && <Spinner className="h-4 w-4 border-neutral-500 border-t-white" />} Send message
+            </button>
+          </div>
+        </form>
 
-        </div>
+        <aside className="space-y-4">
+          <div className="card space-y-4 p-6">
+            <h2 className="font-semibold">Reach us directly</h2>
+            <a href="tel:+919539159429" className="flex items-center gap-3 text-sm hover:underline">
+              <FiPhone className="h-4 w-4 text-neutral-500" /> +91 95391 59429
+            </a>
+            <a href="mailto:fitforcecompany@gmail.com" className="flex items-center gap-3 break-all text-sm hover:underline">
+              <FiMail className="h-4 w-4 shrink-0 text-neutral-500" /> fitforcecompany@gmail.com
+            </a>
+            <p className="flex items-center gap-3 text-sm">
+              <FiMapPin className="h-4 w-4 text-neutral-500" /> Calicut, Kerala, India
+            </p>
+          </div>
+          <div className="rounded-lg bg-ink p-6 text-white">
+            <p className="font-semibold">Asking about an order?</p>
+            <p className="mt-1 text-sm text-neutral-400">Check its status first in your account.</p>
+            <Link to="/profile#orders" className="btn btn-primary btn-sm mt-4">My orders</Link>
+          </div>
+        </aside>
       </div>
-    </>
+
+      <section className="mt-14 max-w-3xl">
+        <h2 className="heading-display text-3xl">Frequently asked questions</h2>
+        <div className="mt-5 divide-y divide-neutral-200 border-y border-neutral-200">
+          {FAQ.map(([q, a]) => (
+            <details key={q} className="group py-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
+                {q}
+                <span className="text-xl leading-none text-neutral-400 transition-transform group-open:rotate-45">+</span>
+              </summary>
+              <p className="mt-2 text-sm leading-relaxed text-neutral-600">{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 };
 

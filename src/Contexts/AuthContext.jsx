@@ -1,17 +1,26 @@
 import React, {
   createContext,
-  useContext,
-  useState,
-  useEffect,
   useCallback,
+  useContext,
+  useEffect,
+  useState,
 } from "react";
 import { setAuthFailureHandler } from "../Services/api";
 
 const AuthContext = createContext();
 
+const readStoredUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem("user") || "null");
+  } catch {
+    return null;
+  }
+};
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Read the saved session once on first render, so protected pages
+  // never flash a logged-out state.
+  const [user, setUser] = useState(readStoredUser);
 
   const logout = useCallback(() => {
     setUser(null);
@@ -21,40 +30,29 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     setAuthFailureHandler(logout);
-
-    const storedUser =
-      localStorage.getItem("user");
-
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
-    setLoading(false);
-
     return () => setAuthFailureHandler(null);
   }, [logout]);
 
-  const login = (userData) => {
+  /** Saves the session returned by login/register ({ accessToken, email, name, role, ... }). */
+  const login = useCallback((userData) => {
+    if (userData?.accessToken) {
+      localStorage.setItem("token", userData.accessToken);
+    }
+    localStorage.setItem("user", JSON.stringify(userData));
     setUser(userData);
-
-    localStorage.setItem(
-      "user",
-      JSON.stringify(userData)
-    );
-  };
+  }, []);
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        loading,
-        login,
-        logout,
-      }}
-    >
+    <AuthContext.Provider value={{ user, loading: false, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
 };
 
-export const useAuth = () =>
-  useContext(AuthContext);
+// eslint-disable-next-line react-refresh/only-export-components
+export const useAuth = () => useContext(AuthContext);
+
+/** Best available first name for greetings. */
+// eslint-disable-next-line react-refresh/only-export-components
+export const displayName = (user) =>
+  user?.name || user?.firstName || user?.email?.split("@")[0] || "";

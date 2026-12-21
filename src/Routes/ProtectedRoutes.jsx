@@ -1,21 +1,19 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../Contexts/AuthContext";
 
+/** Sends signed-out visitors to login, remembering where they were going. */
 const ProtectedRoutes = ({ children }) => {
-  const { user, loading } = useAuth();
+  const { user } = useAuth();
+  const location = useLocation();
 
-  // ✅ 1. Prevent UI flicker while checking auth
-  if (loading) {
-    return (
-      <div className="h-screen flex items-center justify-center">
-        Loading...
-      </div>
-    );
-  }
-
-  // ❌ 2. If not logged in → go login
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: location.pathname + location.search, fromState: location.state }}
+      />
+    );
   }
 
   return children;

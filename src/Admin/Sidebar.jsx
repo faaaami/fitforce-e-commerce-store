@@ -1,71 +1,35 @@
-import React, { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { HiMenuAlt3 } from "react-icons/hi";
-import { FaTimes } from "react-icons/fa";
+import React from "react";
+import { NavLink } from "react-router-dom";
+import { ADMIN_NAV } from "./adminNav";
 
-const Sidebar = () => {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [open, setOpen] = useState(false);
 
-  const menuItems = [
-    { name: "Dashboard", path: "/admin/dashboard" },
-    { name: "Products", path: "/admin/products" },
-    { name: "Categories", path: "/admin/categories" },
-    { name: "Orders", path: "/admin/orders" },
-    { name: "Users", path: "/admin/users" },
-  ];
-
-  const SidebarContent = () => (
-    <div className="h-full w-64 bg-black text-white flex flex-col border-r border-yellow-400">
-      <div className="px-6 py-6 border-b border-yellow-400">
-        <h1 onClick={() => { navigate("/admin"); setOpen(false); }} className="text-2xl font-extrabold text-yellow-400 cursor-pointer">
-          FITFORCE
-        </h1>
-        <p className="text-xs text-gray-400 mt-1">Admin Panel</p>
-      </div>
-      <div className="flex flex-col gap-2 p-4 flex-grow">
-        {menuItems.map((item) => (
-          <button key={item.path} onClick={() => { navigate(item.path); setOpen(false); }} className={`text-left px-4 py-3 rounded-lg transition font-semibold ${location.pathname === item.path ? "bg-yellow-400 text-black" : "hover:bg-yellow-400 hover:text-black"}`}>
-            {item.name}
-          </button>
-        ))}
-        <button onClick={() => { navigate("/admin/deleted-products"); setOpen(false); }} className="text-left px-4 py-3 rounded-lg hover:bg-yellow-400 hover:text-black transition font-semibold">
-          Deleted Products
-        </button>
-      </div>
-      <div className="p-4 border-t border-yellow-400 text-xs text-gray-400">
-        Admin Control Panel
-      </div>
+const Sidebar = ({ onNavigate }) => (
+  <div className="flex h-full w-64 flex-col bg-ink text-white">
+    <div className="flex h-16 items-center gap-2 border-b border-white/10 px-5">
+      <span className="flex h-8 w-8 items-center justify-center rounded bg-brand font-display text-xl font-extrabold text-ink">F</span>
+      <span className="font-display text-xl font-extrabold uppercase tracking-tight">
+        Fit<span className="text-brand">Force</span>
+      </span>
+      <span className="ml-1 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-300">Admin</span>
     </div>
-  );
-
-  return (
-    <>
-      {/* Mobile hamburger */}
-      <button onClick={() => setOpen(true)} className="md:hidden fixed top-4 left-4 z-[60] bg-black text-yellow-400 p-2 rounded-lg shadow-lg">
-        <HiMenuAlt3 className="text-xl" />
-      </button>
-
-      {/* Desktop sidebar */}
-      <div className="hidden md:block h-screen w-64 flex-shrink-0">
-        <SidebarContent />
-      </div>
-
-      {/* Mobile overlay */}
-      {open && (
-        <div className="md:hidden fixed inset-0 z-50">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-          <div className="relative z-10 h-full w-64">
-            <button onClick={() => setOpen(false)} className="absolute top-4 right-[-40px] text-white text-xl">
-              <FaTimes />
-            </button>
-            <SidebarContent />
-          </div>
-        </div>
-      )}
-    </>
-  );
-};
+    <nav className="flex-1 space-y-1 p-3" aria-label="Admin">
+      {ADMIN_NAV.map(({ name, path, icon: Icon }) => (
+        <NavLink
+          key={path}
+          to={path}
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
+              isActive ? "bg-brand text-ink" : "text-neutral-300 hover:bg-white/10 hover:text-white"
+            }`
+          }
+        >
+          <Icon className="h-4 w-4" /> {name}
+        </NavLink>
+      ))}
+    </nav>
+    <p className="border-t border-white/10 px-5 py-4 text-xs text-neutral-500">FitForce store admin</p>
+  </div>
+);
 
 export default Sidebar;

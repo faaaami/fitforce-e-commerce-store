@@ -1,30 +1,30 @@
-import "./App.css";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 
-// USER PAGES
-import Signup from "./Pages/Signup";
-import Login from "./Pages/Login";
-import ResetPassword from "./Pages/ResetPassword";
+// LAYOUTS
+import StoreLayout from "./Layouts/StoreLayout";
+import CheckoutLayout from "./Layouts/CheckoutLayout";
+
+// STORE PAGES
 import Home from "./Pages/Home";
 import Products from "./Pages/Products";
 import ProductDetails from "./Pages/ProductDetails";
 import Cart from "./Pages/Cart";
-import Profile from "./Pages/Profile";
 import Wishlist from "./Pages/Wishlist";
 import Checkout from "./Pages/Checkout";
 import OrderSuccess from "./Pages/OrderSuccess";
-import About from "./Pages/About";
-import Payment from "./Pages/Payment";
 import OrderDetails from "./Pages/OrderDetails";
-import Contact from "./Pages/Contact";
+import Profile from "./Pages/Profile";
 import AddAddress from "./Pages/AddAddress";
-import Addresses from "./Pages/Addresses";
-import CategoryPage from "./Pages/CategoryPage";
+import Login from "./Pages/Login";
+import Signup from "./Pages/Signup";
+import ResetPassword from "./Pages/ResetPassword";
+import About from "./Pages/About";
+import Contact from "./Pages/Contact";
 import AiAssistant from "./Components/AiAssistant";
 
-// ROUTES
+// ROUTE GUARDS
 import ProtectedRoutes from "./Routes/ProtectedRoutes";
 import PublicRoute from "./Routes/PublicRoute";
 
@@ -33,134 +33,65 @@ import AdminLogin from "./Admin/AdminLogin";
 import AdminLayout from "./Admin/AdminLayout";
 import AdminProtectedRoute from "./Admin/Context/AdminProtectedRoute";
 import AdminPublicRoute from "./Admin/Context/AdminPublicRoute";
-
 import AdminProducts from "./Admin/Pages/AdminProducts";
 import AdminDashboard from "./Admin/Pages/AdminDashboard";
 import AdminOrders from "./Admin/Pages/AdminOrders";
 import AdminUsers from "./Admin/Pages/AdminUsers";
 import AdminCategories from "./Admin/Pages/AdminCategories";
 import AdminDeletedProducts from "./Admin/Pages/AdminDeletedProducts";
+import AdminMessages from "./Admin/Pages/AdminMessages";
+
+/** Old checkout URLs (/addresses, /payment) now open the one-page checkout, keeping Buy Now state. */
+const ToCheckout = () => {
+  const location = useLocation();
+  return <Navigate to="/checkout" state={location.state} replace />;
+};
+
+/** Old /category/:name links now open the filtered shop page. */
+const ToCategory = () => {
+  const { category } = useParams();
+  return <Navigate to={`/products?category=${encodeURIComponent(category)}`} replace />;
+};
+
+const protect = (page) => <ProtectedRoutes>{page}</ProtectedRoutes>;
+const guestOnly = (page) => <PublicRoute>{page}</PublicRoute>;
 
 function App() {
+  const { pathname } = useLocation();
+  const isAdmin = pathname.startsWith("/admin");
+
   return (
     <>
-    <AiAssistant/>
       <Routes>
+        {/* ================= STORE ================= */}
+        <Route element={<StoreLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/products" element={<Products />} />
+          <Route path="/products/:id" element={<ProductDetails />} />
+          <Route path="/category/:category" element={<ToCategory />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
 
-        {/* ================= PUBLIC USER ROUTES ================= */}
-        <Route path="/" element={<Home />} />
-        <Route path="/products" element={<Products />} />
-        <Route path="/products/:id" element={<ProductDetails />} />
+          <Route path="/login" element={guestOnly(<Login />)} />
+          <Route path="/signin" element={guestOnly(<Signup />)} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
-      <Route path="/category/:category"element={<CategoryPage />}/>
+          <Route path="/cart" element={protect(<Cart />)} />
+          <Route path="/wishlist" element={protect(<Wishlist />)} />
+          <Route path="/profile" element={protect(<Profile />)} />
+          <Route path="/orderdetails/:id" element={protect(<OrderDetails />)} />
+          <Route path="/add-address" element={protect(<AddAddress />)} />
+        </Route>
 
-        <Route path="/about" element={<About />} />
-        <Route path="/contact" element={<Contact />} />
+        {/* ================= CHECKOUT ================= */}
+        <Route element={<CheckoutLayout />}>
+          <Route path="/checkout" element={protect(<Checkout />)} />
+          <Route path="/ordersuccess" element={protect(<OrderSuccess />)} />
+        </Route>
+        <Route path="/addresses" element={<ToCheckout />} />
+        <Route path="/payment" element={<ToCheckout />} />
 
-        {/* ================= AUTH ROUTES ================= */}
-        <Route
-          path="/login"
-          element={
-            <PublicRoute>
-              <Login />
-            </PublicRoute>
-          }
-        />
-
-        <Route
-          path="/signin"
-          element={
-            <PublicRoute>
-              <Signup />
-            </PublicRoute>
-          }
-        />
-
-        <Route path="/reset-password" element={<ResetPassword />} />
-
-        {/* ================= PROTECTED USER ROUTES ================= */}
-        <Route
-          path="/cart"
-          element={
-            <ProtectedRoutes>
-              <Cart />
-            </ProtectedRoutes>
-          }
-        />
-
-        <Route
-          path="/profile"
-          element={
-            <ProtectedRoutes>
-              <Profile />
-            </ProtectedRoutes>
-          }
-        />
-
-        <Route
-          path="/wishlist"
-          element={
-            <ProtectedRoutes>
-              <Wishlist />
-            </ProtectedRoutes>
-          }
-        />
-
-        <Route
-          path="/checkout"
-          element={
-            <ProtectedRoutes>
-              <Checkout />
-            </ProtectedRoutes>
-          }
-        />
-
-        <Route
-          path="/payment"
-          element={
-            <ProtectedRoutes>
-              <Payment />
-            </ProtectedRoutes>
-          }
-        />
-
-        <Route
-          path="/ordersuccess"
-          element={
-            <ProtectedRoutes>
-              <OrderSuccess />
-            </ProtectedRoutes>
-          }
-        />
-
-        <Route
-          path="/orderdetails/:id"
-          element={
-            <ProtectedRoutes>
-              <OrderDetails />
-            </ProtectedRoutes>
-          }
-        />
-
-        <Route
-          path="/addresses"
-          element={
-            <ProtectedRoutes>
-              <Addresses />
-            </ProtectedRoutes>
-          }
-        />
-
-        <Route
-          path="/add-address"
-          element={
-            <ProtectedRoutes>
-              <AddAddress />
-            </ProtectedRoutes>
-          }
-        />
-
-        {/* ================= ADMIN AUTH ================= */}
+        {/* ================= ADMIN ================= */}
         <Route
           path="/admin/login"
           element={
@@ -169,14 +100,7 @@ function App() {
             </AdminPublicRoute>
           }
         />
-
-        {/* redirect /admin → dashboard */}
-        <Route
-          path="/admin"
-          element={<Navigate to="/admin/dashboard" replace />}
-        />
-
-        {/* ================= ADMIN PANEL ================= */}
+        <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
         <Route
           path="/admin"
           element={
@@ -191,21 +115,22 @@ function App() {
           <Route path="users" element={<AdminUsers />} />
           <Route path="categories" element={<AdminCategories />} />
           <Route path="deleted-products" element={<AdminDeletedProducts />} />
+          <Route path="messages" element={<AdminMessages />} />
         </Route>
 
-        {/* ================= FALLBACK ================= */}
         <Route path="*" element={<Navigate to="/" replace />} />
-
       </Routes>
+
+      {!isAdmin && <AiAssistant />}
 
       <ToastContainer
         position="top-right"
-        autoClose={2000}
-        hideProgressBar={false}
+        autoClose={2500}
         newestOnTop
         closeOnClick
         pauseOnHover
-        theme="dark"
+        theme="light"
+        style={{ top: "7.5rem" }}
       />
     </>
   );
