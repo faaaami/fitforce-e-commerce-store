@@ -8,6 +8,7 @@ import { useWishlist } from "../Contexts/WishlistContext";
 import { useAuthGate } from "../hooks/useAuthGate";
 import { apiError, formatPrice, stockInfo } from "../utils/format";
 import { Spinner } from "./ui";
+import { RatingSummary } from "./Stars";
 
 /** Wishlist heart used on cards and the product page. */
 export const WishlistButton = ({ product, className = "" }) => {
@@ -99,6 +100,7 @@ const ProductCard = ({ product }) => {
             {product.name}
           </Link>
         </h3>
+        <RatingSummary rating={product.averageRating} count={product.reviewCount} className="mt-1.5" />
 
         <div className="mt-auto pt-3">
           <div className="flex items-baseline justify-between gap-2">

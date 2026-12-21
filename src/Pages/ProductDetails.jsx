@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FiCreditCard, FiPackage, FiShield, FiShoppingBag, FiTruck } from "react-icons/fi";
@@ -7,10 +7,12 @@ import api from "../Services/api";
 import { useCart } from "../Contexts/CartContext";
 import { useAuthGate } from "../hooks/useAuthGate";
 import { useCatalog } from "../hooks/useCatalog";
-import { categoryUrl } from "../Services/catalog";
+import { categoryUrl, invalidateProducts } from "../Services/catalog";
 import { apiError, formatPrice, stockInfo } from "../utils/format";
 import { WishlistButton } from "../Components/ProductCard";
 import ProductRail from "../Components/ProductRail";
+import Reviews from "../Components/Reviews";
+import { StarRating } from "../Components/Stars";
 import { Breadcrumbs, EmptyState, PageLoader, QuantityStepper, SectionHeader, Spinner } from "../Components/ui";
 
 const MAX_QTY = 10;
@@ -60,6 +62,15 @@ const ProductDetails = () => {
       document.title = "FitForce — Sports Nutrition & Supplements";
     };
   }, [product]);
+
+  // Keep the rating under the title in step with the reviews section.
+  const handleSummary = useCallback(({ averageRating, reviewCount }) => {
+    setProduct((p) => {
+      if (!p || (p.averageRating === averageRating && p.reviewCount === reviewCount)) return p;
+      invalidateProducts();
+      return { ...p, averageRating, reviewCount };
+    });
+  }, []);
 
   const related = useMemo(
     () => (product ? products.filter((p) => p.categoryName === product.categoryName && p.id !== product.id) : []),
@@ -142,6 +153,20 @@ const ProductDetails = () => {
             )}
             <h1 className="mt-2 text-2xl font-semibold leading-tight text-ink sm:text-3xl">{product.name}</h1>
 
+            <a href="#reviews" className="mt-2 inline-flex items-center gap-2 text-sm text-neutral-600 hover:text-ink">
+              {product.reviewCount > 0 ? (
+                <>
+                  <StarRating value={product.averageRating} />
+                  <span className="font-semibold text-ink">{Number(product.averageRating).toFixed(1)}</span>
+                  <span className="underline underline-offset-2">
+                    {product.reviewCount} review{product.reviewCount > 1 ? "s" : ""}
+                  </span>
+                </>
+              ) : (
+                <span className="underline underline-offset-2">No reviews yet</span>
+              )}
+            </a>
+
             <div className="mt-5 flex items-baseline gap-3">
               <p className="text-3xl font-bold text-ink">{formatPrice(product.price)}</p>
               <p className="text-xs text-neutral-500">Inclusive of all taxes</p>
@@ -197,6 +222,8 @@ const ProductDetails = () => {
             </section>
           </div>
         </div>
+
+        <Reviews productId={product.id} onSummaryChange={handleSummary} />
 
         {related.length > 0 && (
           <section className="mt-16">

@@ -18,6 +18,12 @@ export const getProducts = () => {
   return productsPromise;
 };
 
+// Drop the cached product list so the next read fetches fresh data
+// (e.g. after a review changes a product's rating).
+export const invalidateProducts = () => {
+  productsPromise = null;
+};
+
 export const getCategories = () => {
   if (!categoriesPromise) {
     categoriesPromise = api

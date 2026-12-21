@@ -1,4 +1,4 @@
-import { FiArchive, FiBox, FiGrid, FiLayers, FiMail, FiShoppingCart, FiUsers } from "react-icons/fi";
+import { FiArchive, FiBox, FiGrid, FiLayers, FiMail, FiShoppingCart, FiStar, FiUsers } from "react-icons/fi";
 
 export const ADMIN_NAV = [
   { name: "Dashboard", path: "/admin/dashboard", icon: FiGrid },
@@ -6,6 +6,7 @@ export const ADMIN_NAV = [
   { name: "Products", path: "/admin/products", icon: FiBox },
   { name: "Categories", path: "/admin/categories", icon: FiLayers },
   { name: "Customers", path: "/admin/users", icon: FiUsers },
+  { name: "Reviews", path: "/admin/reviews", icon: FiStar },
   { name: "Messages", path: "/admin/messages", icon: FiMail },
   { name: "Deleted products", path: "/admin/deleted-products", icon: FiArchive },
 ];

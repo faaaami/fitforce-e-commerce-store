@@ -13,6 +13,7 @@ const SORTS = [
   { value: "featured", label: "Featured" },
   { value: "price-asc", label: "Price: low to high" },
   { value: "price-desc", label: "Price: high to low" },
+  { value: "rating", label: "Customer rating" },
   { value: "name", label: "Name: A to Z" },
 ];
 
@@ -99,6 +100,8 @@ const Products = () => {
     );
     if (sort === "price-asc") list = [...list].sort((a, b) => a.price - b.price);
     else if (sort === "price-desc") list = [...list].sort((a, b) => b.price - a.price);
+    else if (sort === "rating")
+      list = [...list].sort((a, b) => (b.averageRating || 0) - (a.averageRating || 0) || (b.reviewCount || 0) - (a.reviewCount || 0));
     else if (sort === "name") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     else list = [...list].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured));
     return list;
