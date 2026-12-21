@@ -96,12 +96,15 @@ const STATUS_STYLES = {
   cancelled: "bg-red-50 text-red-700 border-red-200",
 };
 
-export const StatusBadge = ({ status }) => (
+// Words customers see; the admin panel shows the raw status.
+const CUSTOMER_LABELS = { Processing: "Confirmed" };
+
+export const StatusBadge = ({ status, customer = false }) => (
   <span
     className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
       STATUS_STYLES[String(status).toLowerCase()] || "bg-neutral-100 text-neutral-700 border-neutral-200"
     }`}
   >
-    {status}
+    {(customer && CUSTOMER_LABELS[status]) || status}
   </span>
 );

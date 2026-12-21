@@ -6,6 +6,7 @@ import { FiCheck, FiCreditCard, FiLock, FiMapPin, FiPlus, FiShoppingBag, FiTruck
 import api from "../Services/api";
 import { useCart } from "../Contexts/CartContext";
 import { apiError, formatPrice } from "../utils/format";
+import { payOnline } from "../Services/payments";
 import AddressForm from "../Components/AddressForm";
 import CouponBox from "../Components/CouponBox";
 import { EmptyState, PageLoader, Spinner } from "../Components/ui";
@@ -137,7 +138,7 @@ const Checkout = () => {
 
     let orderId = null;
     try {
-      const payload = { addressId, quantity: buyNowQty };
+      const payload = { addressId, quantity: buyNowQty, paymentMethod: method === "COD" ? "COD" : "Online" };
       if (buyNowId) payload.productId = buyNowId;
       if (coupon) payload.couponCode = coupon.code;
 
@@ -150,56 +151,25 @@ const Checkout = () => {
       }
 
       // Online payment through Razorpay
-      const paymentRes = await api.post(`/payment/create-order/${orderId}`);
-      const paymentData = paymentRes.data.data;
-
-      if (!window.Razorpay) {
-        toast.error("Payment service didn't load. Your order is saved; please try again from the order page.");
-        await loadCart();
-        navigate(`/orderdetails/${orderId}`);
+      const result = await payOnline(orderId, { name: selectedAddress?.fullName, contact: selectedAddress?.phoneNumber });
+      if (result === "paid") {
+        await finish(orderId);
+        release();
         return;
       }
-
-      const razorpay = new window.Razorpay({
-        key: paymentData.key,
-        amount: paymentData.amount,
-        currency: "INR",
-        name: "FitForce",
-        description: "Order payment",
-        order_id: paymentData.razorpayOrderId,
-        prefill: { name: selectedAddress?.fullName, contact: selectedAddress?.phoneNumber },
-        theme: { color: "#0a0a0a" },
-        handler: async (response) => {
-          try {
-            await api.post("/payment/verify", {
-              razorpayOrderId: response.razorpay_order_id,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
-            });
-            await finish(orderId);
-          } catch (err) {
-            toast.error(apiError(err, "We couldn't verify your payment. Contact us if money was deducted."));
-            navigate(`/orderdetails/${orderId}`);
-          } finally {
-            release();
-          }
-        },
-        modal: {
-          ondismiss: async () => {
-            release();
-            toast.info("Payment not completed. Your order is saved as pending.");
-            await loadCart();
-            navigate(`/orderdetails/${orderId}`);
-          },
-        },
-      });
-      razorpay.on("payment.failed", (res) => toast.error(res?.error?.description || "Payment failed"));
-      razorpay.open();
-      return; // released by the Razorpay callbacks
+      toast.info("Payment not completed. Your order is saved; you can pay from the order page.");
+      await loadCart();
+      release();
+      navigate(`/orderdetails/${orderId}`);
+      return;
     } catch (err) {
       if (orderId) {
-        // The order exists (and the backend emptied the cart) but payment couldn't start.
-        toast.error(apiError(err, "Your order is saved as pending, but online payment couldn't start. You can cancel it here or contact us."));
+        // The order exists (and the backend emptied the cart) but payment didn't go through.
+        toast.error(
+          err.stage === "verify"
+            ? apiError(err, "We couldn't verify your payment. Contact us if money was deducted.")
+            : apiError(err, "Your order is saved, but online payment couldn't start. You can pay or cancel from the order page.")
+        );
         await loadCart();
         release();
         navigate(`/orderdetails/${orderId}`);

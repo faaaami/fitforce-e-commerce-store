@@ -63,7 +63,7 @@ const OrdersTab = () => {
             <tr key={o.id} className="grid grid-cols-2 gap-1 px-5 py-4 sm:table-row sm:p-0">
               <td className="font-semibold sm:px-5 sm:py-4">#{shortId(o.id)}</td>
               <td className="text-right text-neutral-600 sm:px-5 sm:py-4 sm:text-left">{formatDate(o.createdAt)}</td>
-              <td className="sm:px-5 sm:py-4"><StatusBadge status={o.status} /></td>
+              <td className="sm:px-5 sm:py-4"><StatusBadge status={o.status} customer /></td>
               <td className="text-right font-semibold sm:px-5 sm:py-4">{formatPrice(o.totalPrice)}</td>
               <td className="col-span-2 pt-2 sm:px-5 sm:py-4 sm:text-right">
                 <Link to={`/orderdetails/${o.id}`} className="btn btn-outline btn-sm w-full sm:w-auto">
