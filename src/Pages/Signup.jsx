@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useFormik } from "formik";
 import api from "../Services/api";
-import { signupSchema } from "../Validations/authschema";
+import { signupSchema } from "../Validations/authSchema";
 import Navbar from "../Components/Navbar";
 
 const Signup = () => {

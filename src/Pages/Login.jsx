@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useFormik } from "formik";
 import api from "../Services/api";
-import { loginSchema } from "../Validations/authschema";
+import { loginSchema } from "../Validations/authSchema";
 import { useAuth } from "../Contexts/AuthContext";
 import Navbar from "../Components/Navbar";
 
