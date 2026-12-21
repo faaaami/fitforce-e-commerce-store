@@ -13,6 +13,7 @@ import {
 } from "react-icons/fi";
 
 import api from "../../Services/api";
+import { REALTIME_EVENT } from "../../Services/realtime";
 import { apiError, formatDate, formatPrice, shortId } from "../../utils/format";
 import { Spinner, StatusBadge } from "../../Components/ui";
 import { AdminHeader, EmptyRow, Modal, Pager, Panel, SearchInput, StatTile, Table } from "../AdminUI";
@@ -344,12 +345,24 @@ const AdminOrders = () => {
   // { order, mode: "view" | "ship" | "cancel" }
   const [dialog, setDialog] = useState(null);
 
+  // Bumped to reload the orders when something changes on the server.
+  const [reloadKey, setReloadKey] = useState(0);
+
   useEffect(() => {
     api
       .get("/admin/orders")
       .then((res) => setOrders(res.data?.data || []))
       .catch((err) => toast.error(apiError(err, "Couldn't load orders")))
       .finally(() => setLoading(false));
+  }, [reloadKey]);
+
+  useEffect(() => {
+    const onRealtime = (e) => {
+      const type = e.detail?.type || "";
+      if (type.startsWith("order.") || type.startsWith("payment.")) setReloadKey((k) => k + 1);
+    };
+    window.addEventListener(REALTIME_EVENT, onRealtime);
+    return () => window.removeEventListener(REALTIME_EVENT, onRealtime);
   }, []);
 
   const replace = useCallback((updated) => {

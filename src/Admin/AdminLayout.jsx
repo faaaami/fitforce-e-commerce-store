@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { FiExternalLink, FiLogOut, FiMenu } from "react-icons/fi";
 import Sidebar from "./Sidebar";
+import NotificationBell from "../Components/NotificationBell";
 import { ADMIN_NAV } from "./adminNav";
 import { adminLogout, getAdminUser } from "./Context/AdminAuth";
 
@@ -46,6 +47,7 @@ const AdminLayout = () => {
             <Link to="/" target="_blank" className="hidden items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-ink sm:flex">
               View store <FiExternalLink className="h-3.5 w-3.5" />
             </Link>
+            <NotificationBell scope="admin" />
             <span className="hidden h-6 w-px bg-neutral-200 sm:block" />
             <div className="hidden text-right leading-tight sm:block">
               <p className="text-sm font-medium">{admin?.name || "Admin"}</p>

@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { FiAlertCircle, FiArrowLeft, FiCheck, FiCreditCard, FiPackage, FiTruck } from "react-icons/fi";
 
 import api from "../Services/api";
+import { REALTIME_EVENT } from "../Services/realtime";
 import { payOnline } from "../Services/payments";
 import { useCatalog } from "../hooks/useCatalog";
 import { apiError, formatDate, formatPrice, shortId } from "../utils/format";
@@ -69,6 +70,15 @@ const OrderDetails = () => {
   useEffect(() => {
     loadOrder();
   }, [loadOrder]);
+
+  // Refresh this order when the store updates it (confirmed, shipped, paid, cancelled...).
+  useEffect(() => {
+    const onRealtime = (e) => {
+      if (e.detail?.data?.orderId === id) loadOrder();
+    };
+    window.addEventListener(REALTIME_EVENT, onRealtime);
+    return () => window.removeEventListener(REALTIME_EVENT, onRealtime);
+  }, [id, loadOrder]);
 
   const handleCancel = async () => {
     if (!window.confirm("Cancel this order? This can't be undone.")) return;

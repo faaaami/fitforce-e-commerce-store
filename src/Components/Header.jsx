@@ -14,6 +14,7 @@ import {
 import { displayName, useAuth } from "../Contexts/AuthContext";
 import { useCart } from "../Contexts/CartContext";
 import { useWishlist } from "../Contexts/WishlistContext";
+import NotificationBell from "./NotificationBell";
 import { useCatalog } from "../hooks/useCatalog";
 import { categoryUrl } from "../Services/catalog";
 import { formatPrice } from "../utils/format";
@@ -251,6 +252,8 @@ const Header = () => {
 
           <nav className="ml-auto flex items-center gap-5 sm:gap-6" aria-label="Account">
             <AccountMenu user={user} onLogout={handleLogout} />
+
+            {user && <NotificationBell scope="customer" tone="dark" />}
 
             <Link to="/wishlist" className="relative text-white hover:text-brand" aria-label={`Wishlist, ${wishlist.length} items`}>
               <FiHeart className="h-5 w-5" />

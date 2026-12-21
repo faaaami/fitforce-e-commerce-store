@@ -23,6 +23,7 @@ import ResetPassword from "./Pages/ResetPassword";
 import About from "./Pages/About";
 import Contact from "./Pages/Contact";
 import AiAssistant from "./Components/AiAssistant";
+import RealtimeNotifications from "./Components/RealtimeNotifications";
 
 // ROUTE GUARDS
 import ProtectedRoutes from "./Routes/ProtectedRoutes";
@@ -40,6 +41,7 @@ import AdminUsers from "./Admin/Pages/AdminUsers";
 import AdminCategories from "./Admin/Pages/AdminCategories";
 import AdminDeletedProducts from "./Admin/Pages/AdminDeletedProducts";
 import AdminMessages from "./Admin/Pages/AdminMessages";
+import AdminNotifications from "./Admin/Pages/AdminNotifications";
 import AdminReviews from "./Admin/Pages/AdminReviews";
 import AdminCoupons from "./Admin/Pages/AdminCoupons";
 
@@ -120,10 +122,13 @@ function App() {
           <Route path="coupons" element={<AdminCoupons />} />
           <Route path="reviews" element={<AdminReviews />} />
           <Route path="messages" element={<AdminMessages />} />
+          <Route path="notifications" element={<AdminNotifications />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+
+      <RealtimeNotifications />
 
       {!isAdmin && <AiAssistant />}
 
