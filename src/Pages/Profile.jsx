@@ -3,6 +3,7 @@ import { useNavigate, Navigate } from "react-router-dom";
 import { useAuth } from "../Contexts/AuthContext";
 import Navbar from "../Components/Navbar";
 import api from "../Services/api";
+import { toast } from "react-toastify";
 import { 
   RiUserSmileLine, 
   RiShoppingBag3Line, 
@@ -20,10 +21,29 @@ const Profile = () => {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useState(null);
+
+  const [pwForm, setPwForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [pwError, setPwError] = useState("");
+  const [pwSaving, setPwSaving] = useState(false);
 
   useEffect(() => {
+    loadProfile();
     loadOrders();
   }, []);
+
+  const loadProfile = async () => {
+    try {
+      const res = await api.get("/profile");
+      setProfile(res.data.data);
+    } catch (err) {
+      console.log(err);
+    }
+  };
 
   const loadOrders = async () => {
     try {
@@ -33,6 +53,44 @@ const Profile = () => {
       console.log(err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Login stores the first name as "Name"; the profile API has firstName/lastName.
+  const firstName = profile?.firstName || user?.Name || user?.firstName || "";
+  const lastName = profile?.lastName || user?.lastName || "";
+  const email = profile?.email || user?.Email || user?.email || "";
+
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    setPwError("");
+
+    if (pwForm.newPassword.length < 6) {
+      setPwError("New password must be at least 6 characters.");
+      return;
+    }
+
+    if (pwForm.newPassword !== pwForm.confirmPassword) {
+      setPwError("Passwords do not match.");
+      return;
+    }
+
+    setPwSaving(true);
+    try {
+      await api.put("/profile/change-password", {
+        currentPassword: pwForm.currentPassword,
+        newPassword: pwForm.newPassword,
+      });
+
+      toast.success("Password changed successfully.");
+      setPwForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+    } catch (err) {
+      const data = err.response?.data;
+      setPwError(
+        data?.Message || data?.message || "Could not change your password."
+      );
+    } finally {
+      setPwSaving(false);
     }
   };
 
@@ -52,11 +110,11 @@ const Profile = () => {
             
             <div className="flex items-center gap-4 mb-8 pb-8 border-b border-gray-800">
               <div className="w-14 h-14 bg-yellow-400 rounded-full flex items-center justify-center text-black text-2xl font-bold shadow-[0_0_15px_rgba(250,204,21,0.3)]">
-                {(user.firstName || user.name || "U").charAt(0).toUpperCase()}
+                {(firstName || "U").charAt(0).toUpperCase()}
               </div>
               <div>
                 <p className="text-gray-400 text-sm font-medium">Welcome back,</p>
-                <p className="text-white font-bold text-lg tracking-wide truncate w-40">{user.firstName} {user.lastName}</p>
+                <p className="text-white font-bold text-lg tracking-wide truncate w-40">{firstName} {lastName}</p>
               </div>
             </div>
 
@@ -116,7 +174,7 @@ const Profile = () => {
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-400 mb-1">Full Name</p>
-                <p className="font-bold text-gray-900 text-lg">{user.firstName} {user.lastName}</p>
+                <p className="font-bold text-gray-900 text-lg">{firstName} {lastName}</p>
               </div>
             </div>
             
@@ -128,10 +186,52 @@ const Profile = () => {
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-400 mb-1">Email Address</p>
-                <p className="font-bold text-gray-900 text-lg">{user.email}</p>
+                <p className="font-bold text-gray-900 text-lg">{email}</p>
               </div>
             </div>
           </div>
+
+          {/* CHANGE PASSWORD */}
+          <h2 className="text-2xl font-extrabold text-gray-900 mb-6">Change Password</h2>
+          <form
+            onSubmit={handlePasswordChange}
+            className="bg-white border border-gray-100 rounded-[1.5rem] shadow-sm p-8 mb-12 space-y-4 max-w-md"
+          >
+            <input
+              type="password"
+              placeholder="Current password"
+              value={pwForm.currentPassword}
+              onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
+              required
+              className="w-full rounded-xl border-2 border-gray-200 px-4 py-2.5 text-sm focus:outline-none focus:border-yellow-400"
+            />
+            <input
+              type="password"
+              placeholder="New password"
+              value={pwForm.newPassword}
+              onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
+              required
+              className="w-full rounded-xl border-2 border-gray-200 px-4 py-2.5 text-sm focus:outline-none focus:border-yellow-400"
+            />
+            <input
+              type="password"
+              placeholder="Confirm new password"
+              value={pwForm.confirmPassword}
+              onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })}
+              required
+              className="w-full rounded-xl border-2 border-gray-200 px-4 py-2.5 text-sm focus:outline-none focus:border-yellow-400"
+            />
+
+            {pwError && <p className="text-sm text-red-600">{pwError}</p>}
+
+            <button
+              type="submit"
+              disabled={pwSaving}
+              className="bg-black text-yellow-400 font-bold px-6 py-2.5 rounded-xl hover:bg-gray-900 active:scale-95 transition-all disabled:opacity-60"
+            >
+              {pwSaving ? "Saving..." : "Update Password"}
+            </button>
+          </form>
 
           {/* ORDERS SECTION */}
           <div className="flex items-center gap-3 mb-6">
