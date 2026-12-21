@@ -53,7 +53,7 @@ const Navbar = () => {
             </li>
           ))}
           <div className="relative w-72">
-            <input type="text" placeholder="Search supplements..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onKeyDown={handleSearch} className="w-full pl-10 pr-4 py-2 rounded-full bg-black border border-gray-700 text-white placeholder-gray-500 focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 outline-none transition" />
+            <input type="text" placeholder="Search supplements..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onKeyDown={handleSearch} className="w-full pl-10 pr-4 py-2 rounded-full bg-white border border-gray-700 text-black placeholder-gray-500 focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 outline-none transition" />
             <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
           </div>
         </ul>
@@ -95,7 +95,7 @@ const Navbar = () => {
             </li>
           ))}
           <div className="relative w-64 mt-4">
-            <input type="text" placeholder="Search supplements..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onKeyDown={handleSearch} className="w-full pl-10 pr-4 py-2 rounded-full bg-gray-900 border border-gray-700 text-white placeholder-gray-500 focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 outline-none transition" />
+            <input type="text" placeholder="Search supplements..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onKeyDown={handleSearch} className="w-full pl-10 pr-4 py-2 rounded-full bg-white border border-gray-700 text-black placeholder-gray-500 focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 outline-none transition" />
             <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
           </div>
           <div className="flex gap-8 text-2xl mt-4">

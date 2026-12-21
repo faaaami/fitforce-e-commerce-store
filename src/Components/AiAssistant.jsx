@@ -209,7 +209,7 @@ Ask me anything about:
                 py-2.5
                 text-[14px]
                 outline-none
-                text-gray-800
+                text-black
                 placeholder:text-gray-400
               "
             />

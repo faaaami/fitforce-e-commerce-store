@@ -5,6 +5,15 @@
   --font-nav: 'Poppins', sans-serif;
 }
 
+@layer base {
+  input,
+  textarea,
+  select,
+  option {
+    color: #000;
+  }
+}
+
 .featured-swiper .swiper-button-next,
 .featured-swiper .swiper-button-prev {
   color: #facc15;
