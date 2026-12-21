@@ -6,6 +6,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 // USER PAGES
 import Signup from "./Pages/Signup";
 import Login from "./Pages/Login";
+import ResetPassword from "./Pages/ResetPassword";
 import Home from "./Pages/Home";
 import Products from "./Pages/Products";
 import ProductDetails from "./Pages/ProductDetails";
@@ -74,6 +75,8 @@ function App() {
             </PublicRoute>
           }
         />
+
+        <Route path="/reset-password" element={<ResetPassword />} />
 
         {/* ================= PROTECTED USER ROUTES ================= */}
         <Route
