@@ -161,6 +161,18 @@ const AdminOrders = () => {
               </li>
             ))}
           </ul>
+          {active.discount > 0 && (
+            <dl className="mt-4 space-y-1 border-t border-neutral-200 pt-3 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-neutral-600">Subtotal</dt>
+                <dd>{formatPrice(active.subtotal)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-neutral-600">Coupon {active.couponCode}</dt>
+                <dd className="text-emerald-700">−{formatPrice(active.discount)}</dd>
+              </div>
+            </dl>
+          )}
           <div className="mt-4 flex items-center justify-between">
             <label className="flex items-center gap-2 text-sm">
               Status <StatusSelect order={active} onChange={updateStatus} />

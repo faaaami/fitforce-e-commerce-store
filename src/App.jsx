@@ -41,6 +41,7 @@ import AdminCategories from "./Admin/Pages/AdminCategories";
 import AdminDeletedProducts from "./Admin/Pages/AdminDeletedProducts";
 import AdminMessages from "./Admin/Pages/AdminMessages";
 import AdminReviews from "./Admin/Pages/AdminReviews";
+import AdminCoupons from "./Admin/Pages/AdminCoupons";
 
 /** Old checkout URLs (/addresses, /payment) now open the one-page checkout, keeping Buy Now state. */
 const ToCheckout = () => {
@@ -116,6 +117,7 @@ function App() {
           <Route path="users" element={<AdminUsers />} />
           <Route path="categories" element={<AdminCategories />} />
           <Route path="deleted-products" element={<AdminDeletedProducts />} />
+          <Route path="coupons" element={<AdminCoupons />} />
           <Route path="reviews" element={<AdminReviews />} />
           <Route path="messages" element={<AdminMessages />} />
         </Route>

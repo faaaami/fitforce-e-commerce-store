@@ -7,6 +7,7 @@ import api from "../Services/api";
 import { useCart } from "../Contexts/CartContext";
 import { apiError, formatPrice } from "../utils/format";
 import AddressForm from "../Components/AddressForm";
+import CouponBox from "../Components/CouponBox";
 import { EmptyState, PageLoader, Spinner } from "../Components/ui";
 
 const Step = ({ number, title, done, children, action }) => (
@@ -51,6 +52,7 @@ const Checkout = () => {
   const [showForm, setShowForm] = useState(false);
   const [method, setMethod] = useState("COD");
   const [placing, setPlacing] = useState(false);
+  const [coupon, setCoupon] = useState(null);
   const placingRef = useRef(false);
 
   const loadAddresses = useCallback(async (previousIds = null) => {
@@ -91,7 +93,9 @@ const Checkout = () => {
     : cart.map((i) => ({ key: i.id, name: i.name, imageUrl: i.imageUrl, price: i.price, quantity: i.quantity }));
 
   const itemCount = lines.reduce((s, l) => s + l.quantity, 0);
-  const total = lines.reduce((s, l) => s + l.price * l.quantity, 0);
+  const subtotal = lines.reduce((s, l) => s + l.price * l.quantity, 0);
+  const discount = coupon ? Math.min(coupon.discount, subtotal) : 0;
+  const total = subtotal - discount;
   const selectedAddress = addresses.find((a) => a.id === addressId);
 
   if (!addressesLoaded || (buyNowId ? !buyNowProduct : cartLoading)) {
@@ -135,6 +139,7 @@ const Checkout = () => {
     try {
       const payload = { addressId, quantity: buyNowQty };
       if (buyNowId) payload.productId = buyNowId;
+      if (coupon) payload.couponCode = coupon.code;
 
       const orderRes = await api.post("/order/checkout", payload);
       orderId = orderRes.data.data.orderId;
@@ -200,7 +205,10 @@ const Checkout = () => {
         navigate(`/orderdetails/${orderId}`);
         return;
       }
-      toast.error(apiError(err, "Something went wrong while placing your order"));
+      const message = apiError(err, "Something went wrong while placing your order");
+      // The coupon is checked again when the order is placed; drop it if it no longer applies.
+      if (coupon && /coupon/i.test(message)) setCoupon(null);
+      toast.error(message);
     }
     release();
   };
@@ -299,11 +307,31 @@ const Checkout = () => {
               ))}
             </ul>
 
+            <div className="mt-5 border-t border-neutral-200 pt-5">
+              <CouponBox
+                productId={buyNowId}
+                quantity={buyNowQty}
+                subtotal={subtotal}
+                applied={coupon}
+                onApply={(quote) => {
+                  setCoupon(quote);
+                  toast.success(`${quote.code} applied. You save ${formatPrice(quote.discount)}`);
+                }}
+                onRemove={() => setCoupon(null)}
+              />
+            </div>
+
             <dl className="mt-5 space-y-3 border-t border-neutral-200 pt-5 text-sm">
               <div className="flex justify-between">
                 <dt className="text-neutral-600">Subtotal ({itemCount} {itemCount === 1 ? "item" : "items"})</dt>
-                <dd className="font-medium">{formatPrice(total)}</dd>
+                <dd className="font-medium">{formatPrice(subtotal)}</dd>
               </div>
+              {discount > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-neutral-600">Coupon ({coupon.code})</dt>
+                  <dd className="font-medium text-emerald-700">−{formatPrice(discount)}</dd>
+                </div>
+              )}
               <div className="flex justify-between">
                 <dt className="text-neutral-600">Delivery</dt>
                 <dd className="font-medium text-emerald-700">Free</dd>
@@ -312,6 +340,9 @@ const Checkout = () => {
                 <dt className="text-base font-semibold">Total</dt>
                 <dd className="text-xl font-bold">{formatPrice(total)}</dd>
               </div>
+              {discount > 0 && (
+                <p className="text-right text-xs font-semibold text-emerald-700">You save {formatPrice(discount)} on this order</p>
+              )}
             </dl>
 
             <button

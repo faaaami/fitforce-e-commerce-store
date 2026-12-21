@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FiHeart, FiLock, FiShoppingBag, FiTrash2 } from "react-icons/fi";
+import { FiHeart, FiLock, FiShoppingBag, FiTrash2, FiTag } from "react-icons/fi";
 
 import { useCart } from "../Contexts/CartContext";
 import { useWishlist } from "../Contexts/WishlistContext";
@@ -153,6 +153,9 @@ const Cart = () => {
               <button type="button" onClick={() => navigate("/checkout")} className="btn btn-primary btn-lg mt-5 w-full">
                 <FiLock className="h-4 w-4" /> Proceed to checkout
               </button>
+              <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-neutral-500">
+                <FiTag className="h-3.5 w-3.5" /> Have a coupon? Apply it at checkout
+              </p>
               <Link to="/products" className="mt-3 block text-center text-sm font-medium text-neutral-600 underline underline-offset-4 hover:text-ink">
                 Continue shopping
               </Link>

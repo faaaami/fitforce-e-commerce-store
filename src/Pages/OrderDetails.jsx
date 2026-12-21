@@ -117,7 +117,7 @@ const OrderDetails = () => {
         </h2>
         <ul className="divide-y divide-neutral-200">
           {order.items.map((item, i) => {
-            // The order API doesn't return product ids or images, so match the catalogue by name.
+            // Older orders may lack a product image; fall back to the catalogue.
             const product = findProduct(item);
             const image = item.imageUrl || product?.imageUrl;
             const href = product ? `/products/${product.id}` : null;
@@ -140,8 +140,14 @@ const OrderDetails = () => {
         <dl className="space-y-2 border-t border-neutral-200 px-5 py-4 text-sm sm:px-6">
           <div className="flex justify-between">
             <dt className="text-neutral-600">Items</dt>
-            <dd>{formatPrice(itemsTotal)}</dd>
+            <dd>{formatPrice(order.subtotal || itemsTotal)}</dd>
           </div>
+          {order.discountAmount > 0 && (
+            <div className="flex justify-between">
+              <dt className="text-neutral-600">Coupon{order.couponCode ? ` (${order.couponCode})` : ""}</dt>
+              <dd className="text-emerald-700">−{formatPrice(order.discountAmount)}</dd>
+            </div>
+          )}
           <div className="flex justify-between">
             <dt className="text-neutral-600">Delivery</dt>
             <dd className="text-emerald-700">Free</dd>

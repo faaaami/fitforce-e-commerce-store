@@ -29,3 +29,21 @@ export const stockInfo = (stock) => {
   if (stock <= 10) return { label: `Only ${stock} left`, tone: "text-amber-700", available: true };
   return { label: "In stock", tone: "text-emerald-700", available: true };
 };
+
+// "10% off up to ₹500" / "₹200 off"
+export const couponHeadline = (c) =>
+  c.discountType === "Percentage"
+    ? `${Number(c.discountValue)}% off${c.maxDiscount ? ` up to ${formatPrice(c.maxDiscount)}` : ""}`
+    : `${formatPrice(c.discountValue)} off`;
+
+// Conditions such as "on orders above ₹999 · on Creatine · first order only"
+export const couponConditions = (c, targetNames = []) => {
+  const parts = [];
+  if (c.minOrderAmount) parts.push(`on orders of ${formatPrice(c.minOrderAmount)} or more`);
+  if (c.scope !== "All" && targetNames.length) {
+    const names = targetNames.length > 2 ? `${targetNames.slice(0, 2).join(", ")} +${targetNames.length - 2} more` : targetNames.join(" & ");
+    parts.push(`on ${names}`);
+  }
+  if (c.firstOrderOnly) parts.push("first order only");
+  return parts.join(" · ");
+};
